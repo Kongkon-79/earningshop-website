@@ -100,6 +100,36 @@ function ProductGallery({ name, images }: Pick<StorefrontProduct, "name" | "imag
 function ProductPrice({ item }: { item: Pick<StorefrontProduct, "price" | "originalPrice"> }) {
   const { originalPrice, price: salePrice } = item;
   const hasDiscount = originalPrice != null && originalPrice > salePrice;
+<<<<<<< HEAD
+=======
+
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 tabular-nums">
+      <div className="flex min-w-0 flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
+        <span className="whitespace-nowrap text-xl font-bold leading-snug text-teal-950 sm:text-2xl">
+          <span className="sr-only">{hasDiscount ? "বিক্রয়মূল্য " : "দাম "}</span>
+          {price(salePrice)}
+        </span>
+        {hasDiscount && (
+          <span className="whitespace-nowrap text-sm text-slate-600">
+            <span className="sr-only">মূল দাম </span>
+            <del className="decoration-slate-500">{price(originalPrice)}</del>
+          </span>
+        )}
+      </div>
+      {hasDiscount && (
+        <span className="max-w-full rounded-full bg-emerald-50 px-2.5 py-1 text-center text-xs font-semibold leading-snug text-emerald-900 ring-1 ring-inset ring-emerald-100">
+          {price(originalPrice - salePrice)} সাশ্রয়
+        </span>
+      )}
+    </div>
+  );
+}
+
+function ProductDetails({ item, children }: { item: StorefrontProduct; children: ReactElement }) {
+  const { cart, addProduct } = useCart();
+  const quantity = cart[item.id]?.quantity ?? 0;
+>>>>>>> 50225df9bd1b74a8d363ecfbef435d158435cbe5
 
   return (
     <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 tabular-nums">
@@ -192,6 +222,7 @@ function ProductDetails({ item, children, requireAccount }: { item: StorefrontPr
   return (
     <Dialog open={open} onOpenChange={changeOpen}>
       <DialogTrigger asChild>{children}</DialogTrigger>
+<<<<<<< HEAD
       <DialogContent lang="bn" closeLabel={orderItem ? "অর্ডার ফর্ম বন্ধ করুন" : "বিস্তারিত বন্ধ করুন"} className={cn(
         dialog,
         orderItem && !receipt && checkoutDialog,
@@ -266,6 +297,20 @@ function ProductDetails({ item, children, requireAccount }: { item: StorefrontPr
             ) : <p role="status" className="text-sm text-slate-600">এই প্রোডাক্টটি এখন পাওয়া যাচ্ছে না।</p>}
           </>
         )}
+=======
+      <DialogContent lang="bn" closeLabel="বিস্তারিত বন্ধ করুন" className={dialog}>
+        <DialogTitle className="pr-6 leading-snug [overflow-wrap:anywhere]">{item.name}</DialogTitle>
+        <DialogDescription className={item.description ? "whitespace-pre-line [overflow-wrap:anywhere]" : "sr-only"}>
+          {item.description || "প্রোডাক্টের ছবি ও দাম দেখুন।"}
+        </DialogDescription>
+        <ProductGallery name={item.name} images={item.images} />
+        <div className="rounded-xl border border-teal-100 bg-teal-50/50 px-3.5 py-3">
+          <ProductPrice item={item} />
+        </div>
+        <button type="button" className={primary} onClick={() => addProduct(item)}>
+          কার্টে যোগ করুন{quantity > 0 && ` (${number(quantity)})`}
+        </button>
+>>>>>>> 50225df9bd1b74a8d363ecfbef435d158435cbe5
       </DialogContent>
     </Dialog>
   );
@@ -294,7 +339,10 @@ function ProductCard({ item, variant, delay, requireAccount }: { item: Storefron
         <div className="mt-auto pt-3.5">
           <div className="border-t border-slate-100 pt-3">
             <ProductPrice item={item} />
+<<<<<<< HEAD
             <ProductTokens item={item} />
+=======
+>>>>>>> 50225df9bd1b74a8d363ecfbef435d158435cbe5
           </div>
         </div>
         <div className="flex flex-wrap gap-2 pt-3">

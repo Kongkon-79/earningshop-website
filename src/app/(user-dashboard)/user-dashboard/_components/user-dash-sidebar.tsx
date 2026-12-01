@@ -1,10 +1,17 @@
 "use client";
 
+<<<<<<< HEAD
 import { House, LogOut, Wallet } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
+=======
+import { House, LogOut } from "lucide-react";
+import Image from "next/image";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+>>>>>>> 50225df9bd1b74a8d363ecfbef435d158435cbe5
 import LogoutModal from "@/components/modals/LogoutModal";
 import { cn } from "@/lib/utils";
 

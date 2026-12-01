@@ -91,7 +91,11 @@ export default async function OverviewContainer() {
             <ArrowRight aria-hidden="true" className="size-4 shrink-0" />
           </Link>
         </div>
+<<<<<<< HEAD
         <ProductGrid variant="overview" requireAccount />
+=======
+        <ProductGrid variant="overview" />
+>>>>>>> 50225df9bd1b74a8d363ecfbef435d158435cbe5
       </section>
 
       <div className="grid gap-3 sm:gap-4 lg:grid-cols-2">
