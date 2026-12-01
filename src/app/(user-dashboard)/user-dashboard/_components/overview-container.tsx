@@ -7,6 +7,7 @@ import ProductGrid from "@/app/(website)/_components/product-grid";
 import { getDashboardUser } from "@/lib/dashboard-auth";
 import { getDashboardOverview } from "@/lib/dashboard-overview";
 import DashboardReferralCard from "./dashboard-referral-card";
+import DashboardTokenBalance from "./dashboard-token-balance";
 
 const numberFormat = new Intl.NumberFormat("bn-BD", { maximumFractionDigits: 2 });
 const dateFormat = new Intl.DateTimeFormat("bn-BD", { dateStyle: "medium", timeZone: "Asia/Dhaka" });
@@ -45,16 +46,22 @@ export default async function OverviewContainer() {
         <p className="mt-2 max-w-lg text-sm leading-relaxed text-teal-50">
           ব্যালেন্স, রেফারেল, কাজ ও উইথড্রের তথ্য এক জায়গায় দেখুন।
         </p>
-        <div className="mt-5 flex flex-wrap items-center gap-3">
-          <div className="min-w-0 max-w-full rounded-xl bg-white/15 px-3 py-2">
-            <p className="text-xs font-medium text-teal-50">ব্যালেন্স</p>
-            <p className="text-xl font-bold tabular-nums [overflow-wrap:anywhere]">{formatAmount(balance, "৳")}</p>
+        <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-3">
+          <div id="token-balance" tabIndex={-1} className="min-w-0 max-w-full scroll-mt-32 rounded-xl bg-white/15 px-3 py-2">
+            <p className="text-xs font-medium text-teal-50">টোকেন ব্যালেন্স</p>
+            <p className="text-xl font-bold tabular-nums [overflow-wrap:anywhere]"><DashboardTokenBalance /></p>
           </div>
-          <button type="button" disabled className="inline-flex min-h-11 cursor-not-allowed items-center gap-2 rounded-xl bg-white/90 px-3 text-sm font-semibold text-teal-950" aria-describedby="withdraw-status">
-            উইথড্র করুন
-            <ArrowRight aria-hidden="true" className="size-4 shrink-0" />
-          </button>
-          <p id="withdraw-status" className="text-xs text-teal-50">উত্তোলন চালু হয়নি</p>
+          <div className="flex min-w-0 flex-wrap items-center gap-3">
+            <div id="reward-balance" tabIndex={-1} className="min-w-0 max-w-full scroll-mt-32 rounded-xl bg-white/15 px-3 py-2">
+              <p className="text-xs font-medium text-teal-50">রিওয়ার্ড ব্যালেন্স</p>
+              <p className="text-xl font-bold tabular-nums [overflow-wrap:anywhere]">{formatAmount(balance, "৳")}</p>
+            </div>
+            <button type="button" disabled className="inline-flex min-h-11 cursor-not-allowed items-center gap-2 rounded-xl bg-white/90 px-3 text-sm font-semibold text-teal-950" aria-describedby="withdraw-status">
+              উইথড্র করুন
+              <ArrowRight aria-hidden="true" className="size-4 shrink-0" />
+            </button>
+            <p id="withdraw-status" className="text-xs text-teal-50">উত্তোলন চালু হয়নি</p>
+          </div>
         </div>
       </section>
 
@@ -84,7 +91,7 @@ export default async function OverviewContainer() {
             <ArrowRight aria-hidden="true" className="size-4 shrink-0" />
           </Link>
         </div>
-        <ProductGrid variant="overview" />
+        <ProductGrid variant="overview" requireAccount />
       </section>
 
       <div className="grid gap-3 sm:gap-4 lg:grid-cols-2">

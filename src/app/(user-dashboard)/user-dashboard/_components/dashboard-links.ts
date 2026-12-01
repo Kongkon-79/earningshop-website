@@ -1,6 +1,8 @@
-import { Banknote, BriefcaseBusiness, CirclePlay, GitBranch, LayoutDashboard, Package, Settings, Share2, ShoppingBag, Wallet } from "lucide-react";
+import { Banknote, BriefcaseBusiness, CirclePlay, GitBranch, Inbox, LayoutDashboard, Package, Settings, Share2, ShoppingBag } from "lucide-react";
 
 export const settingsHref = "/user-dashboard/settings";
+export const rewardBalanceHref = "/user-dashboard#reward-balance";
+export const tokenBalanceHref = "/user-dashboard#token-balance";
 
 export const dashboardLinks = [
   { href: "/user-dashboard", label: "ড্যাশবোর্ড ওভারভিউ", icon: LayoutDashboard },
@@ -11,7 +13,6 @@ export const dashboardLinks = [
     description: "আপনার রেফারেল লিংক কপি বা শেয়ার করুন।",
   },
   { href: "/user-dashboard/generation", label: "জেনারেশন ট্রি", icon: GitBranch },
-  { href: "/user-dashboard/balance", label: "ব্যালেন্স", icon: Wallet },
   {
     href: "/user-dashboard/works",
     label: "কাজ",
@@ -32,6 +33,12 @@ export const dashboardLinks = [
     label: "প্রোডাক্ট",
     description: "পছন্দের বেবি প্রোডাক্ট বেছে নিন, দাম দেখুন ও কার্টে যোগ করুন।",
     icon: ShoppingBag,
+  },
+  {
+    href: "/user-dashboard/orders",
+    label: "আমার অর্ডার",
+    description: "অর্ডারের স্ট্যাটাস, ডেলিভারি ও টোকেন ব্যালেন্স দেখুন।",
+    icon: Inbox,
   },
   { href: settingsHref, label: "সেটিংস", icon: Settings },
 ];

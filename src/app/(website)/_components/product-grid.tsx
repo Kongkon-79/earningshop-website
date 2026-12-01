@@ -1,14 +1,17 @@
-"use client";
+﻿"use client";
 
-import { useInfiniteQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { Baby, PackageOpen, RefreshCw, ShoppingCart, TriangleAlert } from "lucide-react";
 import { m } from "motion/react";
 import Image from "next/image";
-import { useState, type ReactElement } from "react";
+import { useEffect, useRef, useState, type ReactElement } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import type { StorefrontProduct, StorefrontProductPage } from "@/lib/product-catalog";
+import { maxCartQuantity, type CheckoutReceipt } from "@/lib/checkout";
+import { fetchStorefrontProduct, formatTokens, type StorefrontProduct, type StorefrontProductPage } from "@/lib/product-catalog";
 import { cn } from "@/lib/utils";
-import { dialog, number, price, primary, secondary, useCart } from "./cart";
+import { checkoutDialog, dialog, number, price, primary, secondary, useCart } from "./cart";
+import CartOrderForm from "./cart-order-form";
+import CheckoutReceiptContent, { type OrderReceipt } from "./checkout-receipt";
 import { Reveal, useWebsiteReducedMotion } from "./website-motion";
 
 const layouts = {
@@ -106,9 +109,9 @@ function ProductPrice({ item }: { item: Pick<StorefrontProduct, "price" | "origi
           {price(salePrice)}
         </span>
         {hasDiscount && (
-          <span className="whitespace-nowrap text-sm text-slate-600">
+          <span className="whitespace-nowrap text-sm text-rose-700">
             <span className="sr-only">মূল দাম </span>
-            <del className="decoration-slate-500">{price(originalPrice)}</del>
+            <del className="decoration-rose-500">{price(originalPrice)}</del>
           </span>
         )}
       </div>
@@ -121,31 +124,154 @@ function ProductPrice({ item }: { item: Pick<StorefrontProduct, "price" | "origi
   );
 }
 
-function ProductDetails({ item, children }: { item: StorefrontProduct; children: ReactElement }) {
+function ProductTokens({ item }: { item: StorefrontProduct }) {
+  if (item.tokenPrice === null && item.rewardTokens === 0) return null;
+  return (
+    <p className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs font-semibold text-teal-800">
+      {item.tokenPrice !== null && <span>টোকেন মূল্য {formatTokens(item.tokenPrice)}</span>}
+      {item.rewardTokens > 0 && <span>রিওয়ার্ড {formatTokens(item.rewardTokens)}</span>}
+    </p>
+  );
+}
+
+function ProductDetails({ item, children, requireAccount }: { item: StorefrontProduct; children: ReactElement; requireAccount: boolean }) {
   const { cart, addProduct } = useCart();
-  const quantity = cart[item.id]?.quantity ?? 0;
+  const [open, setOpen] = useState(false);
+  const [orderItem, setOrderItem] = useState<StorefrontProduct>();
+  const [quantity, setQuantity] = useState(1);
+  const [starting, setStarting] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [receipt, setReceipt] = useState<OrderReceipt>();
+  const startingCheckout = useRef(false);
+  const title = useRef<HTMLHeadingElement>(null);
+  const { data: product, isFetching, isError, refetch } = useQuery({
+    queryKey: ["storefront-product", item.id],
+    queryFn: ({ signal }) => fetchStorefrontProduct(item.id, signal),
+    enabled: open,
+    refetchOnMount: "always",
+    networkMode: "always",
+    retry: false,
+  });
+  const cartQuantity = cart[item.id]?.quantity ?? 0;
+
+  useEffect(() => {
+    if (open) title.current?.focus({ preventScroll: true });
+  }, [open, orderItem, receipt]);
+
+  function changeOpen(next: boolean) {
+    if (busy || startingCheckout.current) return;
+    setOpen(next);
+    if (!next) {
+      setOrderItem(undefined);
+      setReceipt(undefined);
+    }
+  }
+
+  async function beginOrder() {
+    if (startingCheckout.current) return;
+    startingCheckout.current = true;
+    setStarting(true);
+    try {
+      const result = await refetch();
+      if (!result.isError && result.data) {
+        setQuantity(1);
+        setOrderItem(result.data);
+      }
+    } finally {
+      startingCheckout.current = false;
+      setStarting(false);
+    }
+  }
+
+  function completeOrder(order: CheckoutReceipt, account: boolean) {
+    setReceipt({ order, account });
+  }
+
+  const quantityButton = cn(secondary, "size-11 shrink-0 px-0 disabled:opacity-50");
 
   return (
-    <Dialog>
+    <Dialog open={open} onOpenChange={changeOpen}>
       <DialogTrigger asChild>{children}</DialogTrigger>
-      <DialogContent lang="bn" closeLabel="বিস্তারিত বন্ধ করুন" className={dialog}>
-        <DialogTitle className="pr-6 leading-snug [overflow-wrap:anywhere]">{item.name}</DialogTitle>
-        <DialogDescription className={item.description ? "whitespace-pre-line [overflow-wrap:anywhere]" : "sr-only"}>
-          {item.description || "প্রোডাক্টের ছবি ও দাম দেখুন।"}
-        </DialogDescription>
-        <ProductGallery name={item.name} images={item.images} />
-        <div className="rounded-xl border border-teal-100 bg-teal-50/50 px-3.5 py-3">
-          <ProductPrice item={item} />
-        </div>
-        <button type="button" className={primary} onClick={() => addProduct(item)}>
-          কার্টে যোগ করুন{quantity > 0 && ` (${number(quantity)})`}
-        </button>
+      <DialogContent lang="bn" closeLabel={orderItem ? "অর্ডার ফর্ম বন্ধ করুন" : "বিস্তারিত বন্ধ করুন"} className={cn(
+        dialog,
+        orderItem && !receipt && checkoutDialog,
+        (busy || starting) && "[&>button]:hidden",
+      )}>
+        {receipt ? (
+          <CheckoutReceiptContent receipt={receipt} titleRef={title} />
+        ) : orderItem ? (
+          <>
+            <header className="shrink-0 border-b border-slate-200 bg-white px-4 pb-3 pt-4 pr-12 sm:px-6 sm:pr-12">
+              <DialogTitle ref={title} tabIndex={-1} className="text-xl leading-snug focus:outline-none">সরাসরি অর্ডার</DialogTitle>
+              <DialogDescription className="mt-1 text-sm text-slate-600">পরিমাণ যাচাই করে ডেলিভারি তথ্য দিন।</DialogDescription>
+            </header>
+            <CartOrderForm
+              summary={
+                <section aria-label="অর্ডারের সারাংশ" className="space-y-3 rounded-xl border border-slate-200 bg-white p-3 sm:p-4">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="font-semibold [overflow-wrap:anywhere]">{orderItem.name}</p>
+                      <p className="text-sm text-slate-600">একক মূল্য {price(orderItem.price)}</p>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-2">
+                      <button type="button" aria-label="পরিমাণ একটি কমান" className={quantityButton} disabled={busy || quantity <= 1} onClick={() => setQuantity((value) => Math.max(1, value - 1))}>−</button>
+                      <span aria-live="polite" className="min-w-5 text-center tabular-nums">{number(quantity)}</span>
+                      <button type="button" aria-label="পরিমাণ একটি বাড়ান" className={quantityButton} disabled={busy || quantity >= maxCartQuantity} onClick={() => setQuantity((value) => Math.min(maxCartQuantity, value + 1))}>+</button>
+                    </div>
+                  </div>
+                  <p className="flex flex-wrap justify-between gap-2 border-t border-slate-200 pt-3 font-semibold">
+                    <span>পণ্যের নগদ মূল্য</span>
+                    <span className="text-teal-900">{price(orderItem.price * quantity)}</span>
+                  </p>
+                </section>
+              }
+              items={[{ id: orderItem.id, tokenPrice: orderItem.tokenPrice, rewardTokens: orderItem.rewardTokens, quantity }]}
+              total={orderItem.price * quantity}
+              requireAccount={requireAccount}
+              backLabel="প্রোডাক্টে ফিরুন"
+              onBack={() => setOrderItem(undefined)}
+              onBusyChange={setBusy}
+              onCompleted={completeOrder}
+            />
+          </>
+        ) : (
+          <>
+            <DialogTitle ref={title} tabIndex={-1} className="pr-6 leading-snug focus:outline-none [overflow-wrap:anywhere]">{product?.name ?? item.name}</DialogTitle>
+            <DialogDescription className={product?.description ? "whitespace-pre-line [overflow-wrap:anywhere]" : "sr-only"}>
+              {product?.description || "প্রোডাক্টের ছবি ও দাম দেখুন।"}
+            </DialogDescription>
+            {isFetching && !starting ? (
+              <p role="status" className="text-sm text-slate-600">প্রোডাক্টের তথ্য লোড হচ্ছে…</p>
+            ) : isError ? (
+              <>
+                <p role="alert" className="text-sm text-red-700">প্রোডাক্টের বিস্তারিত লোড করা যায়নি।</p>
+                <button type="button" className={secondary} onClick={() => void refetch()}>আবার চেষ্টা করুন</button>
+              </>
+            ) : product ? (
+              <>
+                <ProductGallery name={product.name} images={product.images} />
+                <div className="rounded-xl border border-teal-100 bg-teal-50/50 px-3.5 py-3">
+                  <ProductPrice item={product} />
+                  <ProductTokens item={product} />
+                </div>
+                <div className="grid min-w-0 gap-2 sm:grid-cols-2">
+                  <button type="button" className={cn(secondary, "disabled:opacity-60")} disabled={starting} onClick={() => addProduct(product)}>
+                    কার্টে যোগ করুন{cartQuantity > 0 && ` (${number(cartQuantity)})`}
+                  </button>
+                  <button type="button" className={cn(primary, "disabled:opacity-60")} disabled={starting} onClick={() => void beginOrder()}>
+                    {starting ? "যাচাই হচ্ছে…" : "এখনই অর্ডার করুন"}
+                  </button>
+                </div>
+              </>
+            ) : <p role="status" className="text-sm text-slate-600">এই প্রোডাক্টটি এখন পাওয়া যাচ্ছে না।</p>}
+          </>
+        )}
       </DialogContent>
     </Dialog>
   );
 }
 
-function ProductCard({ item, variant, delay }: { item: StorefrontProduct; variant: ProductGridVariant; delay: number }) {
+function ProductCard({ item, variant, delay, requireAccount }: { item: StorefrontProduct; variant: ProductGridVariant; delay: number; requireAccount: boolean }) {
   const { cart, addProduct } = useCart();
   const quantity = cart[item.id]?.quantity ?? 0;
   const Title = variant === "catalog" ? "h2" : "h3";
@@ -168,6 +294,7 @@ function ProductCard({ item, variant, delay }: { item: StorefrontProduct; varian
         <div className="mt-auto pt-3.5">
           <div className="border-t border-slate-100 pt-3">
             <ProductPrice item={item} />
+            <ProductTokens item={item} />
           </div>
         </div>
         <div className="flex flex-wrap gap-2 pt-3">
@@ -195,7 +322,7 @@ function ProductCard({ item, variant, delay }: { item: StorefrontProduct; varian
               )}
             </span>
           </button>
-          <ProductDetails item={item}>
+          <ProductDetails item={item} requireAccount={requireAccount}>
             <button type="button" className={cn(secondary, "grow whitespace-nowrap px-1.5 motion-safe:transition-[background-color,transform] motion-safe:active:scale-[0.98]")} aria-label={`${item.name} বিস্তারিত দেখুন`}>
               বিস্তারিত দেখুন
             </button>
@@ -260,7 +387,7 @@ function CatalogMessage({ onRetry }: { onRetry?: () => void }) {
   );
 }
 
-export default function ProductGrid({ variant = "home" }: { variant?: ProductGridVariant }) {
+export default function ProductGrid({ variant = "home", requireAccount = false }: { variant?: ProductGridVariant; requireAccount?: boolean }) {
   const {
     data, isPending, isError, isFetching, hasNextPage, isFetchingNextPage,
     isFetchNextPageError, fetchNextPage, refetch,
@@ -292,7 +419,7 @@ export default function ProductGrid({ variant = "home" }: { variant?: ProductGri
         <CatalogMessage />
       ) : (
         <ul role="list" className={layouts[variant].grid}>
-          {products.map((item, index) => <ProductCard key={item.id} item={item} variant={variant} delay={(index % 4) * 0.04} />)}
+          {products.map((item, index) => <ProductCard key={item.id} item={item} variant={variant} requireAccount={requireAccount} delay={(index % 4) * 0.04} />)}
         </ul>
       )}
       {!isOverview && hasNextPage && (

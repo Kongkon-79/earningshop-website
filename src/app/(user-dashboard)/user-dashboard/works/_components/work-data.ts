@@ -21,7 +21,10 @@ export type WorkSubmission = {
   imageUrl?: string;
   note?: string;
   createdAt?: string;
+  reviewedAt?: string;
 };
+
+export type SubmissionFilter = WorkSubmission["status"] | "all";
 
 const webUrl = z.url({ protocol: /^https?$/ });
 
@@ -54,13 +57,15 @@ const submissionRecord = z.object({
   imageUrl: z.string().nullish(),
   note: z.string().nullish(),
   createdAt: z.string().nullish(),
-}).transform(({ _id, reward, imageUrl, note, createdAt, ...submission }): WorkSubmission => ({
+  reviewedAt: z.string().nullish(),
+}).transform(({ _id, reward, imageUrl, note, createdAt, reviewedAt, ...submission }): WorkSubmission => ({
   ...submission,
   id: _id,
   reward: reward ?? undefined,
   imageUrl: webUrl.safeParse(imageUrl).data,
   note: note?.trim() || undefined,
   createdAt: createdAt && Number.isFinite(Date.parse(createdAt)) ? createdAt : undefined,
+  reviewedAt: reviewedAt && Number.isFinite(Date.parse(reviewedAt)) ? reviewedAt : undefined,
 }));
 
 const listResponse = z.object({
@@ -76,12 +81,14 @@ async function readWorkList<T>(
   schema: z.ZodType<T>,
   accessToken: string,
   page: number,
+  filter: SubmissionFilter = "all",
 ) {
   try {
     const params = new URLSearchParams({
       page: String(page),
       limit: String(worksPerPage),
     });
+    if (filter !== "all") params.set("status", filter);
     const response = await fetch(backendApiUrl(path, params), {
       headers: { Authorization: `Bearer ${accessToken}` },
       cache: "no-store",
@@ -107,6 +114,6 @@ export function getAvailableWorks(accessToken: string, page: number) {
   return readWorkList("/task/available", taskRecord, accessToken, page);
 }
 
-export function getWorkSubmissions(accessToken: string, page: number) {
-  return readWorkList("/task/submissions/me", submissionRecord, accessToken, page);
+export function getWorkSubmissions(accessToken: string, page: number, filter: SubmissionFilter = "all") {
+  return readWorkList("/task/submissions/me", submissionRecord, accessToken, page, filter);
 }

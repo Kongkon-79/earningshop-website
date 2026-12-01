@@ -1,4 +1,5 @@
-﻿import { z } from "zod";
+﻿import { cache } from "react";
+import { z } from "zod";
 import { backendApiUrl } from "./backend-url";
 
 const balanceResponse = z.object({
@@ -41,10 +42,10 @@ async function readOverviewData<T>(
   }
 }
 
-export async function getTaskRewardBalance(accessToken: string) {
+export const getTaskRewardBalance = cache(async (accessToken: string) => {
   const reward = await readOverviewData(balanceResponse, "/task/rewards/balance", accessToken);
   return reward?.data.balance ?? null;
-}
+});
 
 export async function getDashboardOverview(accessToken: string) {
   const [balance, pending, approved] = await Promise.all([

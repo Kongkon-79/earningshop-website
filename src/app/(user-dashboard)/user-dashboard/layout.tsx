@@ -3,6 +3,7 @@ import { Suspense, type ReactNode } from "react";
 import ProfileAvatar from "@/components/ui/profile-avatar";
 import { getDashboardProfile, getDashboardUser } from "@/lib/dashboard-auth";
 import DashboardShell from "./_components/dashboard-shell";
+import DashboardTokenBalance from "./_components/dashboard-token-balance";
 
 const sidebarCookieName = "dashboard-sidebar";
 
@@ -17,6 +18,7 @@ export default async function UserDashboardLayout({ children }: { children: Reac
   return (
     <DashboardShell
       fullName={user.fullName}
+      balanceAmount={<DashboardTokenBalance />}
       profileAvatar={
         <Suspense fallback={<ProfileAvatar className="size-9 sm:size-10" />}>
           <DashboardProfileAvatar />

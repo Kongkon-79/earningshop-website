@@ -6,11 +6,15 @@ function readPage(value: PageParam) {
   return typeof value === "string" && /^\d{1,6}$/.test(value) ? Math.max(1, Number(value)) : 1;
 }
 
-export default function WorksPage({ searchParams }: { searchParams?: { tasksPage?: PageParam; submissionsPage?: PageParam } }) {
+export default function WorksPage({ searchParams }: { searchParams?: { tasksPage?: PageParam; submissionsPage?: PageParam; submissionStatus?: PageParam } }) {
+  const status = searchParams?.submissionStatus;
+  const submissionFilter = status === "pending" || status === "approved" || status === "rejected" ? status : "all";
+
   return (
     <WorksContainer
       tasksPage={readPage(searchParams?.tasksPage)}
       submissionsPage={readPage(searchParams?.submissionsPage)}
+      submissionFilter={submissionFilter}
     />
   );
 }
