@@ -18,7 +18,10 @@ export default async function UserDashboardLayout({ children }: { children: Reac
   return (
     <DashboardShell
       fullName={user.fullName}
+<<<<<<< HEAD
       balanceAmount={<DashboardTokenBalance />}
+=======
+>>>>>>> 50225df9bd1b74a8d363ecfbef435d158435cbe5
       profileAvatar={
         <Suspense fallback={<ProfileAvatar className="size-9 sm:size-10" />}>
           <DashboardProfileAvatar />

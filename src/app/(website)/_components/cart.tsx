@@ -1,11 +1,20 @@
 "use client";
 
+<<<<<<< HEAD
 import { ShoppingCart, Trash2 } from "lucide-react";
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { maxCartLines, maxCartQuantity, type CheckoutReceipt } from "@/lib/checkout";
 import { fetchStorefrontProduct, formatProductPrice, type StorefrontProduct } from "@/lib/product-catalog";
+=======
+import { Check, ShoppingCart, Trash2 } from "lucide-react";
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { toast } from "sonner";
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { maxCartLines, maxCartQuantity, type CheckoutReceipt } from "@/lib/checkout";
+import { formatProductPrice, type StorefrontProduct } from "@/lib/product-catalog";
+>>>>>>> 50225df9bd1b74a8d363ecfbef435d158435cbe5
 import { cn } from "@/lib/utils";
 import CartOrderForm from "./cart-order-form";
 import CheckoutReceiptContent, { type OrderReceipt } from "./checkout-receipt";
@@ -18,7 +27,11 @@ export const secondary = `${button} border border-slate-300 bg-white text-slate-
 export const dialog = "max-h-[90dvh] w-[calc(100%-2rem)] max-w-lg overflow-y-auto rounded-2xl bg-white p-4 sm:p-6 font-sans text-slate-900";
 export const checkoutDialog = "flex max-h-[calc(100dvh-1rem)] w-[calc(100%-1rem)] max-w-xl flex-col gap-0 overflow-hidden bg-[#f8f7f2] p-0 sm:p-0";
 
+<<<<<<< HEAD
 type CartProduct = Pick<StorefrontProduct, "id" | "name" | "price" | "tokenPrice" | "rewardTokens">;
+=======
+type CartProduct = Pick<StorefrontProduct, "id" | "name" | "price">;
+>>>>>>> 50225df9bd1b74a8d363ecfbef435d158435cbe5
 type CartLine = CartProduct & { quantity: number };
 type Cart = {
   cart: Record<string, CartLine>;
@@ -26,7 +39,10 @@ type Cart = {
   addProduct: (product: CartProduct) => void;
   removeProduct: (id: string) => void;
   removePurchased: (items: CartLine[]) => void;
+<<<<<<< HEAD
   refreshProducts: (products: CartProduct[]) => void;
+=======
+>>>>>>> 50225df9bd1b74a8d363ecfbef435d158435cbe5
 };
 
 const CartContext = createContext<Cart | null>(null);
@@ -50,7 +66,11 @@ export function CartProvider({ children }: { children: ReactNode }) {
     });
   }
 
+<<<<<<< HEAD
   function addProduct({ id, name, price, tokenPrice, rewardTokens }: CartProduct) {
+=======
+  function addProduct({ id, name, price }: CartProduct) {
+>>>>>>> 50225df9bd1b74a8d363ecfbef435d158435cbe5
     if ((!cart[id] && Object.keys(cart).length >= maxCartLines) || (cart[id]?.quantity ?? 0) >= maxCartQuantity) {
       toast.error("কার্টে প্রোডাক্টের সর্বোচ্চ পরিমাণ যোগ হয়েছে।");
       return;
@@ -60,7 +80,11 @@ export function CartProvider({ children }: { children: ReactNode }) {
       if (!line && Object.keys(current).length >= maxCartLines) return current;
       return {
         ...current,
+<<<<<<< HEAD
         [id]: { id, name, price, tokenPrice, rewardTokens, quantity: Math.min((line?.quantity ?? 0) + 1, maxCartQuantity) },
+=======
+        [id]: { id, name, price, quantity: Math.min((line?.quantity ?? 0) + 1, maxCartQuantity) },
+>>>>>>> 50225df9bd1b74a8d363ecfbef435d158435cbe5
       };
     });
   }
@@ -88,6 +112,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     });
   }
 
+<<<<<<< HEAD
   function refreshProducts(products: CartProduct[]) {
     setCart((current) => {
       const updated = { ...current };
@@ -99,6 +124,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
   }
 
   return <CartContext.Provider value={{ cart, changeQuantity, addProduct, removeProduct, removePurchased, refreshProducts }}>{children}</CartContext.Provider>;
+=======
+  return <CartContext.Provider value={{ cart, changeQuantity, addProduct, removeProduct, removePurchased }}>{children}</CartContext.Provider>;
+>>>>>>> 50225df9bd1b74a8d363ecfbef435d158435cbe5
 }
 
 export function useCart() {
@@ -148,6 +176,7 @@ function CartItems({ items, changeQuantity, onRemove, reviewing, busy }: {
   );
 }
 
+<<<<<<< HEAD
 export function CartButton({ requireAccount = false }: { requireAccount?: boolean }) {
   const { cart, changeQuantity, removeProduct, removePurchased, refreshProducts } = useCart();
   const [open, setOpen] = useState(false);
@@ -157,6 +186,14 @@ export function CartButton({ requireAccount = false }: { requireAccount?: boolea
   const [preparing, setPreparing] = useState(false);
   const [cartError, setCartError] = useState("");
   const refreshingProducts = useRef(false);
+=======
+export function CartButton() {
+  const { cart, changeQuantity, removeProduct, removePurchased } = useCart();
+  const [open, setOpen] = useState(false);
+  const [isOrdering, setIsOrdering] = useState(false);
+  const [receipt, setReceipt] = useState<CheckoutReceipt | null>(null);
+  const [busy, setBusy] = useState(false);
+>>>>>>> 50225df9bd1b74a8d363ecfbef435d158435cbe5
   const content = useRef<HTMLDivElement>(null);
   const emptyCart = useRef<HTMLParagraphElement>(null);
   const removedIndex = useRef<number | null>(null);
@@ -188,14 +225,21 @@ export function CartButton({ requireAccount = false }: { requireAccount?: boolea
   }, [cartItems.length]);
 
   function changeOpen(next: boolean) {
+<<<<<<< HEAD
     if (busy || refreshingProducts.current) return;
     setOpen(next);
     if (!next) {
       setCartError("");
+=======
+    if (busy) return;
+    setOpen(next);
+    if (!next) {
+>>>>>>> 50225df9bd1b74a8d363ecfbef435d158435cbe5
       setIsOrdering(false);
       setReceipt(null);
     }
   }
+<<<<<<< HEAD
 
   async function beginOrder() {
     if (refreshingProducts.current || !cartItems.length) return;
@@ -229,6 +273,8 @@ export function CartButton({ requireAccount = false }: { requireAccount?: boolea
       setPreparing(false);
     }
   }
+=======
+>>>>>>> 50225df9bd1b74a8d363ecfbef435d158435cbe5
 
   function backToCart() {
     restoreOrderButtonFocus.current = true;
@@ -236,13 +282,18 @@ export function CartButton({ requireAccount = false }: { requireAccount?: boolea
   }
 
   function removeCartItem(id: string) {
+<<<<<<< HEAD
     if (busy || refreshingProducts.current) return;
     setCartError("");
+=======
+    if (busy) return;
+>>>>>>> 50225df9bd1b74a8d363ecfbef435d158435cbe5
     removedIndex.current = cartItems.findIndex((item) => item.id === id);
     if (cartItems.length === 1) setIsOrdering(false);
     removeProduct(id);
   }
 
+<<<<<<< HEAD
   function completeOrder(order: CheckoutReceipt, account: boolean) {
     removePurchased(cartItems);
     setReceipt({ order, account });
@@ -252,6 +303,17 @@ export function CartButton({ requireAccount = false }: { requireAccount?: boolea
   const totalLine = (
     <p className="flex flex-wrap justify-between gap-x-3 border-t border-slate-200 pt-3 font-bold">
       <span>{isOrdering ? "পণ্যের নগদ মূল্য" : "মোট"}</span>
+=======
+  function completeOrder(order: CheckoutReceipt) {
+    removePurchased(cartItems);
+    setReceipt(order);
+  }
+
+  const items = <CartItems items={cartItems} changeQuantity={changeQuantity} onRemove={removeCartItem} reviewing={isOrdering} busy={busy} />;
+  const totalLine = (
+    <p className="flex flex-wrap justify-between gap-x-3 border-t border-slate-200 pt-3 font-bold">
+      <span>{isOrdering ? "পণ্যের মোট" : "মোট"}</span>
+>>>>>>> 50225df9bd1b74a8d363ecfbef435d158435cbe5
       <span className="whitespace-nowrap text-teal-900">{price(total)}</span>
     </p>
   );
@@ -271,12 +333,38 @@ export function CartButton({ requireAccount = false }: { requireAccount?: boolea
         closeLabel={isOrdering ? "অর্ডার ফর্ম বন্ধ করুন" : "কার্ট বন্ধ করুন"}
         className={cn(
           dialog,
+<<<<<<< HEAD
           isOrdering && !receipt && checkoutDialog,
           (busy || preparing) && "[&>button]:hidden",
         )}
       >
         {receipt ? (
           <CheckoutReceiptContent receipt={receipt} titleRef={orderTitle} />
+=======
+          isOrdering && !receipt && "flex max-h-[calc(100dvh-1rem)] w-[calc(100%-1rem)] max-w-xl flex-col gap-0 overflow-hidden bg-[#f8f7f2] p-0 sm:p-0",
+          busy && "[&>button]:hidden",
+        )}
+      >
+        {receipt ? (
+          <>
+            <div className="grid size-11 place-items-center rounded-xl bg-emerald-50 text-emerald-700">
+              <Check aria-hidden="true" className="size-6" />
+            </div>
+            <DialogTitle ref={orderTitle} tabIndex={-1} className="focus:outline-none">অর্ডার জমা হয়েছে</DialogTitle>
+            <DialogDescription>অর্ডারের ডেলিভারি ও পেমেন্ট যাচাইয়ের জন্য স্টোর আপনার সঙ্গে যোগাযোগ করবে।</DialogDescription>
+            <dl className="grid gap-2 rounded-xl bg-teal-50 px-4 py-3 text-sm">
+              <div className="flex flex-wrap justify-between gap-x-3">
+                <dt>অর্ডার নম্বর</dt>
+                <dd className="break-all font-semibold" dir="ltr">{receipt._id}</dd>
+              </div>
+              <div className="flex flex-wrap justify-between gap-x-3 font-semibold">
+                <dt>অর্ডারের মোট</dt>
+                <dd>{price(receipt.totalPrice)}</dd>
+              </div>
+            </dl>
+            <DialogClose asChild><button type="button" className={primary}>বন্ধ করুন</button></DialogClose>
+          </>
+>>>>>>> 50225df9bd1b74a8d363ecfbef435d158435cbe5
         ) : isOrdering ? (
           <>
             <header className="shrink-0 border-b border-slate-200 bg-white px-4 pb-3 pt-4 pr-12 sm:px-6 sm:pr-12">
@@ -310,9 +398,14 @@ export function CartButton({ requireAccount = false }: { requireAccount?: boolea
               <>
                 {items}
                 {totalLine}
+<<<<<<< HEAD
                 {cartError && <p role="alert" className="rounded-xl bg-amber-50 p-3 text-sm text-amber-950">{cartError}</p>}
                 <button ref={orderButton} type="button" className={cn(primary, "w-full disabled:opacity-60")} disabled={preparing} onClick={() => void beginOrder()}>
                   {preparing ? "প্রোডাক্ট যাচাই হচ্ছে…" : "অর্ডার করুন"}
+=======
+                <button ref={orderButton} type="button" className={cn(primary, "w-full")} onClick={() => setIsOrdering(true)}>
+                  অর্ডার করুন
+>>>>>>> 50225df9bd1b74a8d363ecfbef435d158435cbe5
                 </button>
               </>
             )}

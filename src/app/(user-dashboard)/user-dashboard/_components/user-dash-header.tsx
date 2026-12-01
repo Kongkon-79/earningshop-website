@@ -15,7 +15,10 @@ const desktopQuery = "(min-width: 1024px)";
 
 type UserDashboardHeaderProps = {
   fullName: string;
+<<<<<<< HEAD
   balanceAmount: ReactNode;
+=======
+>>>>>>> 50225df9bd1b74a8d363ecfbef435d158435cbe5
   profileAvatar: ReactNode;
   sidebarCollapsed: boolean;
   onToggleSidebar: () => void;
@@ -23,7 +26,11 @@ type UserDashboardHeaderProps = {
 
 const menuButtonClass = "size-11 shrink-0 place-items-center rounded-xl border border-slate-200 text-teal-900 hover:bg-teal-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700";
 
+<<<<<<< HEAD
 export default function UserDashboardHeader({ fullName, balanceAmount, profileAvatar, sidebarCollapsed, onToggleSidebar }: UserDashboardHeaderProps) {
+=======
+export default function UserDashboardHeader({ fullName, profileAvatar, sidebarCollapsed, onToggleSidebar }: UserDashboardHeaderProps) {
+>>>>>>> 50225df9bd1b74a8d363ecfbef435d158435cbe5
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const titleRef = useRef<HTMLHeadingElement>(null);
@@ -93,7 +100,11 @@ export default function UserDashboardHeader({ fullName, balanceAmount, profileAv
 
         <h1 ref={titleRef} tabIndex={-1} className="min-w-0 break-words rounded-sm text-lg font-bold leading-snug text-slate-900 focus-visible:outline-teal-700 sm:text-xl lg:text-2xl">{title}</h1>
         <div className={cn("col-start-3 row-start-1 flex min-w-0 items-center gap-2 justify-self-end sm:gap-3", description && "row-end-3")}>
+<<<<<<< HEAD
           <CartButton requireAccount />
+=======
+          <CartButton />
+>>>>>>> 50225df9bd1b74a8d363ecfbef435d158435cbe5
           <AccountMenu fullName={fullName} profileAvatar={profileAvatar} />
         </div>
 

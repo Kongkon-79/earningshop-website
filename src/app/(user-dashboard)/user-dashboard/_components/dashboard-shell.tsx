@@ -7,14 +7,21 @@ import UserDashboardSidebar from "./user-dash-sidebar";
 
 type DashboardShellProps = {
   fullName: string;
+<<<<<<< HEAD
   balanceAmount: ReactNode;
+=======
+>>>>>>> 50225df9bd1b74a8d363ecfbef435d158435cbe5
   profileAvatar: ReactNode;
   initiallyCollapsed: boolean;
   sidebarCookieName: string;
   children: ReactNode;
 };
 
+<<<<<<< HEAD
 export default function DashboardShell({ fullName, balanceAmount, profileAvatar, initiallyCollapsed, sidebarCookieName, children }: DashboardShellProps) {
+=======
+export default function DashboardShell({ fullName, profileAvatar, initiallyCollapsed, sidebarCookieName, children }: DashboardShellProps) {
+>>>>>>> 50225df9bd1b74a8d363ecfbef435d158435cbe5
   const [collapsed, setCollapsed] = useState(initiallyCollapsed);
 
   function toggleSidebar() {
@@ -39,7 +46,11 @@ export default function DashboardShell({ fullName, balanceAmount, profileAvatar,
         <UserDashboardSidebar balanceAmount={balanceAmount} collapsed={collapsed} />
       </aside>
       <div className="min-w-0">
+<<<<<<< HEAD
         <UserDashboardHeader fullName={fullName} balanceAmount={balanceAmount} profileAvatar={profileAvatar} sidebarCollapsed={collapsed} onToggleSidebar={toggleSidebar} />
+=======
+        <UserDashboardHeader fullName={fullName} profileAvatar={profileAvatar} sidebarCollapsed={collapsed} onToggleSidebar={toggleSidebar} />
+>>>>>>> 50225df9bd1b74a8d363ecfbef435d158435cbe5
         <main id="dashboard-content" tabIndex={-1} className="scroll-mt-32 px-[var(--dashboard-gutter)] pb-6 focus:outline-none lg:pb-10">
           {children}
         </main>

@@ -2,12 +2,19 @@ import { ArrowLeft, ArrowRight, ArrowUpRight, BriefcaseBusiness, ClipboardList }
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getDashboardUser } from "@/lib/dashboard-auth";
+<<<<<<< HEAD
 import { cn } from "@/lib/utils";
 import DashboardListState from "../../_components/dashboard-list-state";
 import { rewardBalanceHref } from "../../_components/dashboard-links";
 import WorkCard from "./work-card";
 import WorkResubmit from "./work-resubmit";
 import { getAvailableWorks, getWorkSubmissions, worksPerPage, type SubmissionFilter, type WorkSubmission } from "./work-data";
+=======
+import DashboardListState from "../../_components/dashboard-list-state";
+import WorkCard from "./work-card";
+import WorkResubmit from "./work-resubmit";
+import { getAvailableWorks, getWorkSubmissions, worksPerPage, type WorkSubmission } from "./work-data";
+>>>>>>> 50225df9bd1b74a8d363ecfbef435d158435cbe5
 import { formatWorkDate, formatWorkReward } from "./work-format";
 
 const submissionStatus = {
@@ -80,10 +87,14 @@ export default async function WorksContainer({ tasksPage = 1, submissionsPage = 
   return (
     <div className="space-y-6 pt-[var(--dashboard-gutter)] sm:space-y-8">
       <section id="available-works" aria-labelledby="available-works-title" className="scroll-mt-32">
+<<<<<<< HEAD
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <h2 id="available-works-title" className="font-bold text-slate-900 sm:text-lg">সক্রিয় কাজ</h2>
           <a href="#my-submissions" className={pageLinkClass}>আমার জমা দেখুন <ArrowRight aria-hidden="true" className="size-4" /></a>
         </div>
+=======
+        <h2 id="available-works-title" className="sr-only">কাজের তালিকা</h2>
+>>>>>>> 50225df9bd1b74a8d363ecfbef435d158435cbe5
         {works?.items.length ? (
           <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3">
             {works.items.map((work) => (
@@ -97,7 +108,11 @@ export default async function WorksContainer({ tasksPage = 1, submissionsPage = 
             retry={!works}
           />
         )}
+<<<<<<< HEAD
         <Pagination label="কাজের তালিকার পেজ" page={tasksPage} total={workPageCount} href={(page) => worksHref(page, submissionsPage, submissionFilter, "#available-works")} />
+=======
+        <Pagination label="কাজের তালিকার পেজ" page={tasksPage} total={workPageCount} href={(page) => worksHref(page, submissionsPage, "#available-works")} />
+>>>>>>> 50225df9bd1b74a8d363ecfbef435d158435cbe5
       </section>
 
       <section id="my-submissions" aria-labelledby="my-submissions-title" className="scroll-mt-32">
@@ -162,9 +177,13 @@ export default async function WorksContainer({ tasksPage = 1, submissionsPage = 
           ) : (
             <DashboardListState
               icon={<ClipboardList className="size-5" />}
+<<<<<<< HEAD
               message={submissions
                 ? submissionFilter === "all" ? "এখনও কিছু জমা দেননি।" : "এই স্ট্যাটাসে কোনো জমা নেই।"
                 : "জমা দেওয়া কাজের তালিকা লোড করা যায়নি।"}
+=======
+              message={submissions ? "এখনও কিছু জমা দেননি।" : "জমা দেওয়া কাজের তালিকা লোড করা যায়নি।"}
+>>>>>>> 50225df9bd1b74a8d363ecfbef435d158435cbe5
               retry={!submissions}
             />
           )}
