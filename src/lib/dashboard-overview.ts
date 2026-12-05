@@ -1,5 +1,6 @@
-﻿import { cache } from "react";
+import { cache } from "react";
 import { z } from "zod";
+import { getGenerationSummary } from "./backend-generations";
 import { backendApiUrl } from "./backend-url";
 
 const balanceResponse = z.object({
@@ -48,7 +49,7 @@ export const getTaskRewardBalance = cache(async (accessToken: string) => {
 });
 
 export async function getDashboardOverview(accessToken: string) {
-  const [balance, pending, approved] = await Promise.all([
+  const [balance, pending, approved, generations] = await Promise.all([
     getTaskRewardBalance(accessToken),
     readOverviewData(submissionCount, "/task/submissions/me", accessToken, { status: "pending", limit: "1" }),
     readOverviewData(approvedSubmissions, "/task/submissions/me", accessToken, {
@@ -57,10 +58,12 @@ export async function getDashboardOverview(accessToken: string) {
       sortOrder: "desc",
       limit: "4",
     }),
+    getGenerationSummary(accessToken),
   ]);
 
   return {
     balance,
+    directReferrals: generations?.levels.find(({ level }) => level === 1)?.totalMembers ?? null,
     pending: pending?.meta.total ?? null,
     approved: approved?.meta.total ?? null,
     recentRewards: approved?.data ?? null,

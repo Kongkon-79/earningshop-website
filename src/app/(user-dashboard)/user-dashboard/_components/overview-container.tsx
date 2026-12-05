@@ -1,11 +1,12 @@
 import {
-  ArrowRight, Banknote, BriefcaseBusiness, CircleCheck, CirclePlay, Inbox,
+  ArrowRight, Banknote, BriefcaseBusiness, CircleCheck, CirclePlay, GitBranch, Inbox,
   UsersRound, Wallet,
 } from "lucide-react";
 import Link from "next/link";
 import ProductGrid from "@/app/(website)/_components/product-grid";
 import { getDashboardUser } from "@/lib/dashboard-auth";
 import { getDashboardOverview } from "@/lib/dashboard-overview";
+import { generationHref, referralHref, withdrawHref } from "./dashboard-links";
 import DashboardReferralCard from "./dashboard-referral-card";
 import DashboardTokenBalance from "./dashboard-token-balance";
 
@@ -23,16 +24,16 @@ function formatDate(value: string | null | undefined) {
 
 export default async function OverviewContainer() {
   const user = await getDashboardUser();
-  const { balance, pending, approved, recentRewards } = await getDashboardOverview(user.accessToken);
+  const { balance, directReferrals, pending, approved, recentRewards } = await getDashboardOverview(user.accessToken);
   const stats = [
     { title: "মোট আয়", value: formatAmount(balance, "৳"), detail: "কাজের রিওয়ার্ড", icon: Wallet },
-    { title: "সরাসরি রেফারেল", value: "—", detail: "গণনার তথ্য পাওয়া যায়নি", icon: UsersRound },
+    { title: "সরাসরি রেফারেল", value: formatAmount(directReferrals), detail: directReferrals === null ? "গণনার তথ্য পাওয়া যায়নি" : "১ম জেনারেশন", icon: UsersRound },
     { title: "পেন্ডিং কাজ", value: formatAmount(pending), detail: "যাচাইয়ের অপেক্ষায়", icon: BriefcaseBusiness },
     { title: "অ্যাপ্রুভড কাজ", value: formatAmount(approved), detail: "সর্বমোট", icon: CircleCheck },
   ];
-  const unavailableActions = [
-    { label: "উইথড্র", icon: Banknote },
-    { label: "জেনারেশন", icon: UsersRound },
+  const quickActions = [
+    { label: "উইথড্র", icon: Banknote, href: withdrawHref },
+    { label: "জেনারেশন", icon: GitBranch, href: generationHref },
     { label: "ভিডিও", icon: CirclePlay },
   ];
 
@@ -56,13 +57,26 @@ export default async function OverviewContainer() {
               <p className="text-xs font-medium text-teal-50">রিওয়ার্ড ব্যালেন্স</p>
               <p className="text-xl font-bold tabular-nums [overflow-wrap:anywhere]">{formatAmount(balance, "৳")}</p>
             </div>
-            <button type="button" disabled className="inline-flex min-h-11 cursor-not-allowed items-center gap-2 rounded-xl bg-white/90 px-3 text-sm font-semibold text-teal-950" aria-describedby="withdraw-status">
+            <Link href={withdrawHref} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-white/90 px-3 text-sm font-semibold text-teal-950 hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
               উইথড্র করুন
               <ArrowRight aria-hidden="true" className="size-4 shrink-0" />
-            </button>
-            <p id="withdraw-status" className="text-xs text-teal-50">উত্তোলন চালু হয়নি</p>
+            </Link>
           </div>
         </div>
+      </section>
+
+      <section aria-labelledby="overview-products-title" className="space-y-3 sm:space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+          <h2 id="overview-products-title" className="text-xl font-bold leading-snug text-slate-900 sm:text-2xl">বেবি প্রোডাক্ট</h2>
+          <Link
+            href="/user-dashboard/products"
+            className="ml-auto inline-flex min-h-11 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-teal-900 shadow-sm hover:border-teal-300 hover:bg-teal-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
+          >
+            সব প্রোডাক্ট দেখুন
+            <ArrowRight aria-hidden="true" className="size-4 shrink-0" />
+          </Link>
+        </div>
+        <ProductGrid variant="overview" requireAccount />
       </section>
 
       <dl id="task-summary" aria-label="অ্যাকাউন্ট ও কাজের সারাংশ" className="grid scroll-mt-32 grid-cols-2 gap-2.5 sm:gap-4 xl:grid-cols-4">
@@ -80,26 +94,8 @@ export default async function OverviewContainer() {
         ))}
       </dl>
 
-      <section aria-labelledby="overview-products-title" className="space-y-3 sm:space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-          <h2 id="overview-products-title" className="text-xl font-bold leading-snug text-slate-900 sm:text-2xl">বেবি প্রোডাক্ট</h2>
-          <Link
-            href="/user-dashboard/products"
-            className="ml-auto inline-flex min-h-11 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-teal-900 shadow-sm hover:border-teal-300 hover:bg-teal-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
-          >
-            সব প্রোডাক্ট দেখুন
-            <ArrowRight aria-hidden="true" className="size-4 shrink-0" />
-          </Link>
-        </div>
-<<<<<<< HEAD
-        <ProductGrid variant="overview" requireAccount />
-=======
-        <ProductGrid variant="overview" />
->>>>>>> 50225df9bd1b74a8d363ecfbef435d158435cbe5
-      </section>
-
       <div className="grid gap-3 sm:gap-4 lg:grid-cols-2">
-        <DashboardReferralCard referralCode={user.referralCode} detailsHref="/user-dashboard/referral" />
+        <DashboardReferralCard referralCode={user.referralCode} detailsHref={referralHref} />
 
         <section aria-labelledby="recent-transactions-title" className="flex min-w-0 flex-col rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5 lg:p-6">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -144,7 +140,12 @@ export default async function OverviewContainer() {
           <BriefcaseBusiness aria-hidden="true" className="size-5 text-teal-800" />
           কাজের হিসাব দেখুন
         </a>
-        {unavailableActions.map(({ label, icon: Icon }) => (
+        {quickActions.map(({ label, icon: Icon, href }) => href ? (
+          <Link key={label} href={href} className="flex min-h-16 flex-col items-start justify-center gap-1.5 rounded-xl border border-slate-200 bg-white p-3 text-sm font-semibold text-slate-900 shadow-sm hover:border-teal-300 hover:bg-teal-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 sm:p-4">
+            <Icon aria-hidden="true" className="size-5 text-teal-800" />
+            {label}
+          </Link>
+        ) : (
           <button key={label} type="button" disabled className="flex min-h-16 cursor-not-allowed flex-col items-start justify-center gap-1 rounded-xl border border-slate-200 bg-white p-3 text-left text-sm text-slate-700 shadow-sm sm:p-4">
             <Icon aria-hidden="true" className="size-5 text-teal-800" />
             <span className="font-semibold">{label}</span>

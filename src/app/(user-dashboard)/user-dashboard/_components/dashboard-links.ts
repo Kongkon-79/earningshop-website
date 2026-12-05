@@ -1,18 +1,26 @@
 import { Banknote, BriefcaseBusiness, CirclePlay, GitBranch, Inbox, LayoutDashboard, Package, Settings, Share2, ShoppingBag } from "lucide-react";
 
 export const settingsHref = "/user-dashboard/settings";
+export const referralHref = "/user-dashboard/referral";
+export const generationHref = "/user-dashboard/generation";
+export const withdrawHref = "/user-dashboard/withdraw";
 export const rewardBalanceHref = "/user-dashboard#reward-balance";
 export const tokenBalanceHref = "/user-dashboard#token-balance";
 
 export const dashboardLinks = [
   { href: "/user-dashboard", label: "ড্যাশবোর্ড ওভারভিউ", icon: LayoutDashboard },
   {
-    href: "/user-dashboard/referral",
+    href: referralHref,
     label: "রেফারেল",
     icon: Share2,
-    description: "আপনার রেফারেল লিংক কপি বা শেয়ার করুন।",
+    description: "রেফারেল লিংক শেয়ার করুন এবং সরাসরি যোগ দেওয়া সদস্যদের দেখুন।",
   },
-  { href: "/user-dashboard/generation", label: "জেনারেশন ট্রি", icon: GitBranch },
+  {
+    href: generationHref,
+    label: "জেনারেশন ট্রি",
+    icon: GitBranch,
+    description: "আপনার পাঁচ জেনারেশনের সদস্য ও তাদের রেফারেল সম্পর্ক দেখুন।",
+  },
   {
     href: "/user-dashboard/works",
     label: "কাজ",
@@ -26,8 +34,18 @@ export const dashboardLinks = [
     description: "কাজ করার নিয়ম ও গাইড ভিডিওগুলো দেখে নিন।",
     icon: CirclePlay,
   },
-  { href: "/user-dashboard/packages", label: "প্যাকেজ", icon: Package },
-  { href: "/user-dashboard/withdraw", label: "উইথড্র", icon: Banknote },
+  {
+    href: "/user-dashboard/packages",
+    label: "প্যাকেজ",
+    description: "প্যাকেজ বেছে পেমেন্টের তথ্য জমা দিন। অ্যাডমিন যাচাইয়ের পর প্যাকেজ সক্রিয় হবে।",
+    icon: Package,
+  },
+  {
+    href: withdrawHref,
+    label: "উইথড্র",
+    description: "রিকোয়েস্ট পাঠান। অ্যাডমিন ম্যানুয়ালি যাচাই করে পেমেন্ট করবেন।",
+    icon: Banknote,
+  },
   {
     href: "/user-dashboard/products",
     label: "প্রোডাক্ট",
