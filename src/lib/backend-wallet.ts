@@ -8,9 +8,15 @@ const walletBalance = z.object({
   success: z.literal(true),
   data: z.object({
     balance: z.number(),
+    taskRewards: z.number().optional(),
+    generationCommission: z.number().optional(),
     pendingWithdrawals: z.number().nonnegative(),
     currency: z.literal("BDT"),
   }),
+});
+const taskRewardBalance = z.object({
+  success: z.literal(true),
+  data: z.object({ balance: z.number(), currency: z.literal("BDT") }),
 });
 const withdrawal = z.object({
   _id: objectId,
@@ -36,7 +42,21 @@ const submittedWithdrawal = z.object({
   data: withdrawal.extend({ userId: objectId }),
 });
 
+const transaction = z.object({
+  _id: objectId,
+  amount: z.number(),
+  type: z.enum(["task_reward", "generation_commission", "withdrawal"]),
+  status: z.enum(["pending", "paid", "rejected"]).nullish(),
+  createdAt: z.string().nullish(),
+});
+const transactionList = z.object({
+  success: z.literal(true),
+  data: z.array(transaction),
+});
+
 export type Withdrawal = z.infer<typeof withdrawal>;
+export type WalletTransaction = z.infer<typeof transaction>;
+export const walletTransactionsPerPage = 12;
 
 async function walletRequest<T>(
   accessToken: string,
@@ -69,6 +89,15 @@ async function walletRequest<T>(
 
 export function getWalletBalance(accessToken: string) {
   return walletRequest(accessToken, "/wallet/balance", walletBalance);
+}
+
+export function getTaskRewardBalance(accessToken: string) {
+  return walletRequest(accessToken, "/task/rewards/balance", taskRewardBalance);
+}
+
+export function getWalletTransactions(accessToken: string, page: number, limit = walletTransactionsPerPage) {
+  const query = new URLSearchParams({ page: String(page), limit: String(limit) });
+  return walletRequest(accessToken, "/wallet/transactions", transactionList, { query });
 }
 
 export function getMyWithdrawals(accessToken: string, page: number) {

@@ -6,27 +6,28 @@ import Link from "next/link";
 import ProductGrid from "@/app/(website)/_components/product-grid";
 import { getDashboardUser } from "@/lib/dashboard-auth";
 import { getDashboardOverview } from "@/lib/dashboard-overview";
-import { generationHref, referralHref, withdrawHref } from "./dashboard-links";
+import TransactionRows from "../transactions/_components/transaction-rows";
+import { generationHref, referralHref, transactionsHref, withdrawHref } from "./dashboard-links";
+import DashboardListState from "./dashboard-list-state";
 import DashboardReferralCard from "./dashboard-referral-card";
 import DashboardTokenBalance from "./dashboard-token-balance";
 
 const numberFormat = new Intl.NumberFormat("bn-BD", { maximumFractionDigits: 2 });
-const dateFormat = new Intl.DateTimeFormat("bn-BD", { dateStyle: "medium", timeZone: "Asia/Dhaka" });
 
 function formatAmount(value: number | null | undefined, currency = "") {
   return value == null ? "—" : `${currency}${numberFormat.format(value)}`;
 }
 
-function formatDate(value: string | null | undefined) {
-  const timestamp = value ? Date.parse(value) : NaN;
-  return Number.isFinite(timestamp) ? dateFormat.format(timestamp) : undefined;
-}
-
 export default async function OverviewContainer() {
   const user = await getDashboardUser();
-  const { balance, directReferrals, pending, approved, recentRewards } = await getDashboardOverview(user.accessToken);
+  const { balance, totalEarnings, taskRewards, directReferrals, pending, approved, recentTransactions } = await getDashboardOverview(user.accessToken);
   const stats = [
-    { title: "মোট আয়", value: formatAmount(balance, "৳"), detail: "কাজের রিওয়ার্ড", icon: Wallet },
+    {
+      title: "মোট আয়",
+      value: formatAmount(totalEarnings, "৳"),
+      detail: taskRewards === null ? "কাজের রিওয়ার্ডের তথ্য পাওয়া যায়নি" : "কাজের রিওয়ার্ড " + formatAmount(taskRewards, "৳"),
+      icon: Wallet,
+    },
     { title: "সরাসরি রেফারেল", value: formatAmount(directReferrals), detail: directReferrals === null ? "গণনার তথ্য পাওয়া যায়নি" : "১ম জেনারেশন", icon: UsersRound },
     { title: "পেন্ডিং কাজ", value: formatAmount(pending), detail: "যাচাইয়ের অপেক্ষায়", icon: BriefcaseBusiness },
     { title: "অ্যাপ্রুভড কাজ", value: formatAmount(approved), detail: "সর্বমোট", icon: CircleCheck },
@@ -34,7 +35,7 @@ export default async function OverviewContainer() {
   const quickActions = [
     { label: "উইথড্র", icon: Banknote, href: withdrawHref },
     { label: "জেনারেশন", icon: GitBranch, href: generationHref },
-    { label: "ভিডিও", icon: CirclePlay },
+    { label: "ভিডিও", icon: CirclePlay, href: "/user-dashboard/videos" },
   ];
 
   return (
@@ -54,7 +55,7 @@ export default async function OverviewContainer() {
           </div>
           <div className="flex min-w-0 flex-wrap items-center gap-3">
             <div id="reward-balance" tabIndex={-1} className="min-w-0 max-w-full scroll-mt-32 rounded-xl bg-white/15 px-3 py-2">
-              <p className="text-xs font-medium text-teal-50">রিওয়ার্ড ব্যালেন্স</p>
+              <p className="text-xs font-medium text-teal-50">উপলব্ধ ওয়ালেট ব্যালেন্স</p>
               <p className="text-xl font-bold tabular-nums [overflow-wrap:anywhere]">{formatAmount(balance, "৳")}</p>
             </div>
             <Link href={withdrawHref} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-white/90 px-3 text-sm font-semibold text-teal-950 hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
@@ -100,38 +101,19 @@ export default async function OverviewContainer() {
         <section aria-labelledby="recent-transactions-title" className="flex min-w-0 flex-col rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5 lg:p-6">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 id="recent-transactions-title" className="font-bold text-slate-900">সাম্প্রতিক লেনদেন</h2>
-            <span className="text-xs font-semibold text-teal-800">কাজের রিওয়ার্ড</span>
+            <Link href={transactionsHref} prefetch={false} className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-teal-800 hover:underline focus-visible:outline-teal-700">
+              সব দেখুন <ArrowRight aria-hidden="true" className="size-4" />
+            </Link>
           </div>
-          {recentRewards?.length ? (
-            <ul className="mt-3 divide-y divide-slate-200">
-              {recentRewards.map((reward) => {
-                const date = formatDate(reward.reviewedAt);
-                return (
-                  <li key={reward._id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 py-2.5 text-sm">
-                    <div className="min-w-0 flex-1 basis-32">
-                      <p className="font-semibold text-slate-900 [overflow-wrap:anywhere]">{reward.taskTitle}</p>
-                      {date && <p className="mt-0.5 text-xs text-slate-600 [overflow-wrap:anywhere]">{date}</p>}
-                    </div>
-                    <span className="ml-auto min-w-0 max-w-full text-right font-semibold tabular-nums text-teal-900 [overflow-wrap:anywhere]">
-                      {formatAmount(reward.reward, "৳")}
-                    </span>
-                  </li>
-                );
-              })}
-            </ul>
-          ) : (
-            <div className="mt-3 flex min-h-40 flex-1 flex-col items-center justify-center rounded-xl border border-dashed border-slate-300 px-4 py-5 text-center">
-              <span className="mb-3 grid size-10 place-items-center rounded-xl bg-slate-100 text-slate-600">
-                <Inbox aria-hidden="true" className="size-5" />
-              </span>
-              <p className="text-sm font-semibold text-slate-900">
-                {recentRewards ? "এখনও কোনো লেনদেন নেই" : "লেনদেনের তথ্য পাওয়া যায়নি"}
-              </p>
-              <p className="mt-1 text-xs leading-relaxed text-slate-600">
-                {recentRewards ? "অনুমোদিত কাজের রিওয়ার্ড এখানে দেখাবে।" : "কিছুক্ষণ পর আবার পেজটি খুলুন।"}
-              </p>
-            </div>
-          )}
+          <div className="mt-2">
+            {recentTransactions?.length ? <TransactionRows transactions={recentTransactions} /> : (
+              <DashboardListState
+                icon={<Inbox className="size-5" />}
+                message={recentTransactions ? "এখনও কোনো লেনদেন নেই।" : "লেনদেনের তথ্য পাওয়া যায়নি।"}
+                retry={!recentTransactions}
+              />
+            )}
+          </div>
         </section>
       </div>
 
@@ -140,17 +122,12 @@ export default async function OverviewContainer() {
           <BriefcaseBusiness aria-hidden="true" className="size-5 text-teal-800" />
           কাজের হিসাব দেখুন
         </a>
-        {quickActions.map(({ label, icon: Icon, href }) => href ? (
+        {quickActions.map(({ label, icon: Icon, href }) => (
           <Link key={label} href={href} className="flex min-h-16 flex-col items-start justify-center gap-1.5 rounded-xl border border-slate-200 bg-white p-3 text-sm font-semibold text-slate-900 shadow-sm hover:border-teal-300 hover:bg-teal-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 sm:p-4">
             <Icon aria-hidden="true" className="size-5 text-teal-800" />
             {label}
           </Link>
-        ) : (
-          <button key={label} type="button" disabled className="flex min-h-16 cursor-not-allowed flex-col items-start justify-center gap-1 rounded-xl border border-slate-200 bg-white p-3 text-left text-sm text-slate-700 shadow-sm sm:p-4">
-            <Icon aria-hidden="true" className="size-5 text-teal-800" />
-            <span className="font-semibold">{label}</span>
-            <span className="text-xs text-slate-600">চালু হয়নি</span>
-          </button>
+
         ))}
       </section>
     </div>

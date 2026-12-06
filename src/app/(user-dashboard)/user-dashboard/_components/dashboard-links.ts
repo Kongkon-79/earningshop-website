@@ -1,9 +1,10 @@
-import { Banknote, BriefcaseBusiness, CirclePlay, GitBranch, Inbox, LayoutDashboard, Package, Settings, Share2, ShoppingBag } from "lucide-react";
+import { Banknote, BriefcaseBusiness, CirclePlay, GitBranch, Inbox, LayoutDashboard, Package, ReceiptText, Settings, Share2, ShoppingBag } from "lucide-react";
 
 export const settingsHref = "/user-dashboard/settings";
 export const referralHref = "/user-dashboard/referral";
 export const generationHref = "/user-dashboard/generation";
 export const withdrawHref = "/user-dashboard/withdraw";
+export const transactionsHref = "/user-dashboard/transactions";
 export const rewardBalanceHref = "/user-dashboard#reward-balance";
 export const tokenBalanceHref = "/user-dashboard#token-balance";
 
@@ -45,6 +46,12 @@ export const dashboardLinks = [
     label: "উইথড্র",
     description: "রিকোয়েস্ট পাঠান। অ্যাডমিন ম্যানুয়ালি যাচাই করে পেমেন্ট করবেন।",
     icon: Banknote,
+  },
+  {
+    href: transactionsHref,
+    label: "লেনদেন",
+    description: "ওয়ালেটের রিওয়ার্ড, কমিশন ও উইথড্রের ইতিহাস দেখুন।",
+    icon: ReceiptText,
   },
   {
     href: "/user-dashboard/products",

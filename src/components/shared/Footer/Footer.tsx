@@ -59,6 +59,7 @@ export default function Footer() {
             <ul className="space-y-3 text-sm leading-relaxed">
               <li>উত্তোলনে ৭% সার্ভিস চার্জ</li>
               <li>পেমেন্ট অ্যাডমিন ম্যানুয়ালি যাচাই করেন</li>
+              <li><Link href="/contact-us" className={linkStyle}>যোগাযোগ করুন</Link></li>
             </ul>
           </section>
         </Reveal>
