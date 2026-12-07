@@ -38,7 +38,8 @@ export default function PackageHistory({ purchases }: { purchases: PackagePurcha
                   <p className="font-bold text-slate-900 [overflow-wrap:anywhere]">{purchase.packageName}</p>
                   <p className="flex flex-wrap gap-x-2 text-sm text-slate-600">
                     <span>{paymentMethodLabels[purchase.paymentMethod]}</span>
-                    <span className="[overflow-wrap:anywhere]">TrxID <bdi className="font-semibold text-slate-800">{purchase.transactionId}</bdi></span>
+                    {purchase.senderPhone && <span>নম্বর <bdi dir="ltr" className="font-semibold text-slate-800">{purchase.senderPhone}</bdi></span>}
+                    {purchase.transactionId && <span className="[overflow-wrap:anywhere]">TrxID <bdi className="font-semibold text-slate-800">{purchase.transactionId}</bdi></span>}
                     {Number.isFinite(timestamp) && (
                       <time dateTime={purchase.createdAt ?? undefined}>{dateFormat.format(timestamp)}</time>
                     )}
@@ -46,6 +47,7 @@ export default function PackageHistory({ purchases }: { purchases: PackagePurcha
                   {purchase.status === "rejected" && purchase.rejectionNote && (
                     <p className="text-sm text-slate-700 [overflow-wrap:anywhere]">{purchase.rejectionNote}</p>
                   )}
+                  {purchase.note && <p className="text-sm text-slate-600 [overflow-wrap:anywhere]">নোট: {purchase.note}</p>}
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-bold tabular-nums text-teal-900">{formatProductPrice(purchase.amount)}</span>

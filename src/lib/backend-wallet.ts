@@ -10,7 +10,11 @@ const walletBalance = z.object({
     balance: z.number(),
     taskRewards: z.number().optional(),
     generationCommission: z.number().optional(),
+    referralBonus: z.number().optional(),
+    adjustmentCredits: z.number().optional(),
+    adjustmentDebits: z.number().optional(),
     pendingWithdrawals: z.number().nonnegative(),
+    paidWithdrawals: z.number().nonnegative().optional(),
     currency: z.literal("BDT"),
   }),
 });
@@ -21,6 +25,9 @@ const taskRewardBalance = z.object({
 const withdrawal = z.object({
   _id: objectId,
   amount: z.number().positive(),
+  serviceChargeRate: z.number().nonnegative().nullish(),
+  serviceCharge: z.number().nonnegative().nullish(),
+  netAmount: z.number().nonnegative().nullish(),
   phoneNumber: z.string(),
   paymentMethod: mobilePaymentMethods,
   status: z.enum(["pending", "paid", "rejected"]),
@@ -45,8 +52,13 @@ const submittedWithdrawal = z.object({
 const transaction = z.object({
   _id: objectId,
   amount: z.number(),
-  type: z.enum(["task_reward", "generation_commission", "withdrawal"]),
+  type: z.enum(["task_reward", "generation_commission", "withdrawal", "adjustment"]),
   status: z.enum(["pending", "paid", "rejected"]).nullish(),
+  level: z.number().int().nullish(),
+  adjustmentType: z.enum(["credit", "debit"]).nullish(),
+  serviceCharge: z.number().nullish(),
+  netAmount: z.number().nullish(),
+  note: z.string().nullish(),
   createdAt: z.string().nullish(),
 });
 const transactionList = z.object({

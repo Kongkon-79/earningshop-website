@@ -20,12 +20,15 @@ function formatAmount(value: number | null | undefined, currency = "") {
 
 export default async function OverviewContainer() {
   const user = await getDashboardUser();
-  const { balance, totalEarnings, taskRewards, directReferrals, pending, approved, recentTransactions } = await getDashboardOverview(user.accessToken);
+  const { balance, totalEarnings, taskRewards, referralBonus, adjustmentCredits, adjustmentDebits, directReferrals, pending, approved, recentTransactions } = await getDashboardOverview(user.accessToken);
   const stats = [
     {
       title: "মোট আয়",
       value: formatAmount(totalEarnings, "৳"),
-      detail: taskRewards === null ? "কাজের রিওয়ার্ডের তথ্য পাওয়া যায়নি" : "কাজের রিওয়ার্ড " + formatAmount(taskRewards, "৳"),
+      detail: [
+        taskRewards === null ? null : "কাজের রিওয়ার্ড " + formatAmount(taskRewards, "৳"),
+        referralBonus === null ? null : "সরাসরি রেফারেল " + formatAmount(referralBonus, "৳"),
+      ].filter(Boolean).join(" · ") || "আয়ের তথ্য পাওয়া যায়নি",
       icon: Wallet,
     },
     { title: "সরাসরি রেফারেল", value: formatAmount(directReferrals), detail: directReferrals === null ? "গণনার তথ্য পাওয়া যায়নি" : "১ম জেনারেশন", icon: UsersRound },
@@ -57,6 +60,13 @@ export default async function OverviewContainer() {
             <div id="reward-balance" tabIndex={-1} className="min-w-0 max-w-full scroll-mt-32 rounded-xl bg-white/15 px-3 py-2">
               <p className="text-xs font-medium text-teal-50">উপলব্ধ ওয়ালেট ব্যালেন্স</p>
               <p className="text-xl font-bold tabular-nums [overflow-wrap:anywhere]">{formatAmount(balance, "৳")}</p>
+              {(adjustmentCredits != null || adjustmentDebits != null) && (
+                <p className="mt-1 max-w-xs text-xs leading-relaxed text-teal-50">
+                  ব্যালেন্স সমন্বয় {adjustmentCredits != null ? "+" + formatAmount(adjustmentCredits, "৳") : ""}
+                  {adjustmentCredits != null && adjustmentDebits != null ? " · " : ""}
+                  {adjustmentDebits != null ? "−" + formatAmount(adjustmentDebits, "৳") : ""}
+                </p>
+              )}
             </div>
             <Link href={withdrawHref} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-white/90 px-3 text-sm font-semibold text-teal-950 hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
               উইথড্র করুন

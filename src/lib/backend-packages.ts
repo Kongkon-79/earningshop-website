@@ -1,15 +1,26 @@
 import { z } from "zod";
 import { backendApiUrl } from "./backend-url";
-import { mobilePaymentMethods, normalizeCheckoutPhone } from "./checkout";
+import { normalizeCheckoutPhone } from "./checkout";
 
 export const packagesPerPage = 6;
 const objectId = z.string().regex(/^[0-9a-f]{24}$/i);
+export const packagePaymentMethods = z.enum(["bkash", "nagad", "rocket", "cod"]);
+export type PackagePaymentMethod = z.infer<typeof packagePaymentMethods>;
 
 export const packagePurchaseInput = z.object({
   packageId: objectId,
-  paymentMethod: mobilePaymentMethods,
-  senderPhone: z.string().transform(normalizeCheckoutPhone).pipe(z.string().min(1)),
-  transactionId: z.string().trim().min(1),
+  paymentMethod: packagePaymentMethods,
+  senderPhone: z.string().transform(normalizeCheckoutPhone).optional(),
+  transactionId: z.string().trim().optional(),
+  note: z.string().trim().max(500).optional(),
+}).superRefine((purchase, context) => {
+  if (purchase.paymentMethod === "cod") return;
+  if (!purchase.senderPhone) {
+    context.addIssue({ code: "custom", path: ["senderPhone"], message: "প্রেরকের নম্বর দিন।" });
+  }
+  if (!purchase.transactionId) {
+    context.addIssue({ code: "custom", path: ["transactionId"], message: "ট্রানজ্যাকশন আইডি দিন।" });
+  }
 });
 
 const availablePackage = z.object({
@@ -25,8 +36,10 @@ const packagePurchase = z.object({
   _id: objectId,
   packageName: z.string(),
   amount: z.number().positive(),
-  paymentMethod: mobilePaymentMethods,
-  transactionId: z.string(),
+  paymentMethod: packagePaymentMethods,
+  senderPhone: z.string().nullish(),
+  transactionId: z.string().nullish(),
+  note: z.string().nullish(),
   status: z.enum(["pending", "active", "rejected"]),
   createdAt: z.string().nullish(),
   rejectionNote: z.string().nullish(),

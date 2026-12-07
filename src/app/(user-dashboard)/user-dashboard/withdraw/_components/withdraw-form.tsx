@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { mobilePaymentMethods, paymentMethodLabels } from "@/lib/checkout";
 import { formatProductPrice } from "@/lib/product-catalog";
 import { cn } from "@/lib/utils";
-import { minimumWithdrawal, withdrawalInput } from "@/lib/withdrawals";
+import { minimumWithdrawal, withdrawalInput, withdrawalServiceChargeRate } from "@/lib/withdrawals";
 import { withdrawHref } from "../../_components/dashboard-links";
 
 const presets = [100, 500, 1000];
@@ -32,6 +32,8 @@ export default function WithdrawForm({ balance, historyPage }: { balance: number
   const [error, setError] = useState("");
 
   const requested = parseAmount(amount);
+  const estimatedCharge = requested === null ? 0 : Math.round(requested * withdrawalServiceChargeRate) / 100;
+  const estimatedNet = requested === null ? 0 : Math.max(0, Math.round((requested - estimatedCharge) * 100) / 100);
   const isBusy = busy || refreshing;
   const minError = `কমপক্ষে ${formatProductPrice(minimumWithdrawal)} দিন। দশমিকের পরে সর্বোচ্চ দুই ঘর ব্যবহার করুন।`;
   let balanceError: string | undefined;
@@ -156,6 +158,14 @@ export default function WithdrawForm({ balance, historyPage }: { balance: number
           <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-slate-600">
             <dt>রিকোয়েস্টের পরিমাণ</dt>
             <dd className="font-semibold tabular-nums">{formatProductPrice(requested ?? 0)}</dd>
+          </div>
+          <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-slate-600">
+            <dt>সার্ভিস চার্জ ({withdrawalServiceChargeRate}%)</dt>
+            <dd className="font-semibold tabular-nums">{formatProductPrice(estimatedCharge)}</dd>
+          </div>
+          <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 font-semibold text-emerald-800">
+            <dt>আনুমানিক হাতে পাবেন</dt>
+            <dd className="tabular-nums">{formatProductPrice(estimatedNet)}</dd>
           </div>
           <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 font-bold text-slate-900">
             <dt>রিকোয়েস্টের পর অবশিষ্ট ব্যালেন্স</dt>

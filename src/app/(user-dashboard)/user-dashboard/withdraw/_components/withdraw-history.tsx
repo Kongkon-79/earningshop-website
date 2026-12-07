@@ -40,6 +40,12 @@ export default function WithdrawHistory({ withdrawals, page, pageCount }: { with
                     <bdi dir="ltr" className="[overflow-wrap:anywhere]">{withdrawal.phoneNumber}</bdi>
                     {Number.isFinite(timestamp) && <time dateTime={withdrawal.createdAt ?? undefined}>{dateFormat.format(timestamp)}</time>}
                   </p>
+                  {(withdrawal.serviceCharge != null || withdrawal.netAmount != null) && (
+                    <p className="flex flex-wrap gap-x-2 text-sm text-slate-600">
+                      {withdrawal.serviceCharge != null && <span>চার্জ {formatProductPrice(withdrawal.serviceCharge)}{withdrawal.serviceChargeRate != null && ` (${withdrawal.serviceChargeRate}%)`}</span>}
+                      {withdrawal.netAmount != null && <span>হাতে পাবেন <strong className="font-semibold text-emerald-800">{formatProductPrice(withdrawal.netAmount)}</strong></span>}
+                    </p>
+                  )}
                   {withdrawal.paymentReference && (
                     <p className="text-xs text-slate-600 [overflow-wrap:anywhere]">
                       পেমেন্ট রেফারেন্স <bdi className="font-semibold text-slate-800">{withdrawal.paymentReference}</bdi>

@@ -7,6 +7,7 @@ const typeLabels = {
   task_reward: "কাজের রিওয়ার্ড",
   generation_commission: "জেনারেশন কমিশন",
   withdrawal: "উইথড্র",
+  adjustment: "ব্যালেন্স সমন্বয়",
 };
 const statusDetails = {
   pending: { label: "পেন্ডিং", color: "bg-amber-50 text-amber-800" },
@@ -17,23 +18,40 @@ const statusDetails = {
 export default function TransactionRows({ transactions }: { transactions: WalletTransaction[] }) {
   return (
     <ul className="divide-y divide-slate-100">
-      {transactions.map(({ _id, type, amount, status, createdAt }) => {
+      {transactions.map((transaction) => {
+        const { _id, type, amount, status, createdAt, level, adjustmentType, serviceCharge, netAmount, note } = transaction;
         const date = createdAt ? Date.parse(createdAt) : NaN;
         const withdrawal = type === "withdrawal";
         const badge = withdrawal && status ? statusDetails[status] : null;
-        const debit = amount < 0 || withdrawal && (status === "pending" || status === "paid");
-        const credit = !withdrawal && amount > 0;
+        const debit = amount < 0 || adjustmentType === "debit" || withdrawal && (status === "pending" || status === "paid");
+        const credit = !withdrawal && !debit && amount > 0;
+        const label = type === "generation_commission" && level === 1
+          ? "সরাসরি রেফারেল কমিশন"
+          : type === "adjustment" && adjustmentType
+            ? adjustmentType === "credit" ? "ব্যালেন্সে যোগ" : "ব্যালেন্স থেকে বিয়োগ"
+            : typeLabels[type];
 
         return (
           <li key={`${type}-${_id}`} className="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 py-3 text-sm">
             <div className="min-w-0 flex-1 basis-32 [overflow-wrap:anywhere]">
               <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                <span className="font-semibold text-slate-900">{typeLabels[type]}</span>
+                <span className="font-semibold text-slate-900">{label}</span>
+                {type === "generation_commission" && level != null && level !== 1 && (
+                  <span className="rounded-full bg-teal-50 px-2 py-0.5 text-xs font-medium text-teal-900">লেভেল {amountFormat.format(level)}</span>
+                )}
                 {badge && <span className={cn("rounded-full px-2 py-0.5 text-xs font-medium", badge.color)}>{badge.label}</span>}
               </div>
               {Number.isFinite(date) && (
                 <time dateTime={createdAt ?? undefined} className="mt-0.5 block text-xs text-slate-600">{dateFormat.format(date)}</time>
               )}
+              {withdrawal && (serviceCharge != null || netAmount != null) && (
+                <span className="mt-1 block text-xs text-slate-600">
+                  {serviceCharge != null && <>চার্জ ৳{amountFormat.format(serviceCharge)}</>}
+                  {serviceCharge != null && netAmount != null && " · "}
+                  {netAmount != null && <>হাতে পাবেন ৳{amountFormat.format(netAmount)}</>}
+                </span>
+              )}
+              {note && <span className="mt-1 block whitespace-pre-line text-xs text-slate-600">নোট: {note}</span>}
             </div>
             <span className={cn(
               "ml-auto min-w-0 max-w-full text-right font-semibold tabular-nums [overflow-wrap:anywhere]",

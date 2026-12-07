@@ -1,6 +1,6 @@
 "use client";
 
-import { LoaderCircle } from "lucide-react";
+import { LoaderCircle, Truck } from "lucide-react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useRef, useState, type FormEvent } from "react";
@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { mobilePaymentMethods, paymentMethodLabels } from "@/lib/checkout";
+import type { PackagePaymentMethod } from "@/lib/backend-packages";
 import { formatProductPrice } from "@/lib/product-catalog";
 import { cn } from "@/lib/utils";
 
@@ -22,6 +23,7 @@ export default function PackagePurchaseDialog({ packageId, name, price }: { pack
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [paymentMethod, setPaymentMethod] = useState<PackagePaymentMethod>("bkash");
 
   function changeOpen(next: boolean) {
     if (submitting.current) return;
@@ -46,8 +48,11 @@ export default function PackagePurchaseDialog({ packageId, name, price }: { pack
         body: JSON.stringify({
           packageId,
           paymentMethod: fields.get("paymentMethod"),
-          senderPhone: fields.get("senderPhone"),
-          transactionId: fields.get("transactionId"),
+          ...(paymentMethod !== "cod" ? {
+            senderPhone: fields.get("senderPhone"),
+            transactionId: fields.get("transactionId"),
+          } : {}),
+          note: fields.get("note"),
         }),
       });
       const result: { success?: boolean; message?: string } | null = await response.json().catch(() => null);
@@ -58,6 +63,7 @@ export default function PackagePurchaseDialog({ packageId, name, price }: { pack
       }
 
       form.reset();
+      setPaymentMethod("bkash");
       setOpen(false);
       toast.success("প্যাকেজের রিকোয়েস্ট জমা হয়েছে। অ্যাডমিন যাচাইয়ের পর স্ট্যাটাস আপডেট হবে।");
       router.refresh();
@@ -86,7 +92,9 @@ export default function PackagePurchaseDialog({ packageId, name, price }: { pack
         <div className="space-y-2 pr-10">
           <DialogTitle className="text-xl font-bold leading-snug text-slate-900">প্যাকেজ কিনুন</DialogTitle>
           <DialogDescription className="leading-relaxed text-slate-600">
-            পেমেন্টের তথ্য জমা দিন। অ্যাডমিন যাচাইয়ের পর প্যাকেজ সক্রিয় হবে।
+            {paymentMethod === "cod"
+              ? "ক্যাশ অন ডেলিভারি বেছে অর্ডার জমা দিন।"
+              : "পেমেন্টের তথ্য দিন। অ্যাডমিন যাচাইয়ের পর প্যাকেজ সক্রিয় হবে।"}
           </DialogDescription>
         </div>
 
@@ -101,12 +109,22 @@ export default function PackagePurchaseDialog({ packageId, name, price }: { pack
               <legend className="mb-2 text-sm font-semibold text-slate-900">
                 পেমেন্ট পদ্ধতি <span aria-hidden="true" className="text-red-700">*</span>
               </legend>
-              <div className="grid grid-cols-3 gap-2">
-                {mobilePaymentMethods.options.map((method) => (
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                {[...mobilePaymentMethods.options, "cod" as const].map((method) => (
                   <label key={method} className="block min-w-0 cursor-pointer">
-                    <input type="radio" name="paymentMethod" value={method} required className="peer sr-only" />
+                    <input
+                      type="radio"
+                      name="paymentMethod"
+                      value={method}
+                      required
+                      defaultChecked={method === "bkash"}
+                      onChange={() => setPaymentMethod(method)}
+                      className="peer sr-only"
+                    />
                     <span className="flex min-h-16 flex-col items-center justify-center gap-1 rounded-xl border border-slate-200 px-1 py-2 text-center text-sm font-semibold text-slate-800 peer-checked:border-teal-700 peer-checked:bg-teal-50 peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-teal-700 peer-disabled:opacity-60">
-                      <Image src={`/assets/images/payment-methods/${method}.png`} alt="" width={26} height={26} className="size-6 object-contain" />
+                      {method === "cod"
+                        ? <Truck aria-hidden="true" className="size-6 text-teal-900" />
+                        : <Image src={"/assets/images/payment-methods/" + method + ".png"} alt="" width={26} height={26} className="size-6 object-contain" />}
                       {paymentMethodLabels[method]}
                     </span>
                   </label>
@@ -114,16 +132,22 @@ export default function PackagePurchaseDialog({ packageId, name, price }: { pack
               </div>
             </fieldset>
 
-            <div className="grid min-w-0 gap-3 sm:grid-cols-2">
-              <label className="min-w-0 text-sm font-semibold text-slate-900">
-                প্রেরকের নম্বর <span aria-hidden="true" className="text-red-700">*</span>
-                <Input name="senderPhone" type="tel" autoComplete="tel" dir="ltr" placeholder="01XXXXXXXXX" required className={fieldClass} />
-              </label>
-              <label className="min-w-0 text-sm font-semibold text-slate-900">
-                ট্রানজ্যাকশন আইডি <span aria-hidden="true" className="text-red-700">*</span>
-                <Input name="transactionId" dir="ltr" autoComplete="off" autoCapitalize="characters" spellCheck={false} placeholder="পেমেন্টের TrxID" required className={fieldClass} />
-              </label>
-            </div>
+            {paymentMethod !== "cod" && (
+              <div className="grid min-w-0 gap-3 sm:grid-cols-2">
+                <label className="min-w-0 text-sm font-semibold text-slate-900">
+                  প্রেরকের নম্বর <span aria-hidden="true" className="text-red-700">*</span>
+                  <Input name="senderPhone" type="tel" autoComplete="tel" dir="ltr" placeholder="01XXXXXXXXX" required className={fieldClass} />
+                </label>
+                <label className="min-w-0 text-sm font-semibold text-slate-900">
+                  ট্রানজ্যাকশন আইডি <span aria-hidden="true" className="text-red-700">*</span>
+                  <Input name="transactionId" dir="ltr" autoComplete="off" autoCapitalize="characters" spellCheck={false} placeholder="পেমেন্টের TrxID" required className={fieldClass} />
+                </label>
+              </div>
+            )}
+            <label className="block text-sm font-semibold text-slate-900">
+              নোট <span className="font-normal text-slate-500">(ঐচ্ছিক)</span>
+              <textarea name="note" maxLength={500} rows={3} placeholder="প্যাকেজ বা ডেলিভারি সম্পর্কে কিছু জানাতে চাইলে লিখুন" className="mt-1.5 w-full resize-y rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-base font-normal shadow-sm outline-none placeholder:text-slate-500 focus-visible:ring-2 focus-visible:ring-teal-700 sm:text-sm" />
+            </label>
           </fieldset>
 
           {error && <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-sm leading-relaxed text-red-800">{error}</p>}
@@ -134,7 +158,7 @@ export default function PackagePurchaseDialog({ packageId, name, price }: { pack
             </DialogClose>
             <Button type="submit" className={purchaseButton} disabled={busy}>
               {busy && <LoaderCircle aria-hidden="true" className="size-4 motion-safe:animate-spin" />}
-              {busy ? "জমা হচ্ছে…" : "পেমেন্ট তথ্য জমা দিন"}
+              {busy ? "জমা হচ্ছে…" : paymentMethod === "cod" ? "প্যাকেজের অর্ডার দিন" : "পেমেন্ট তথ্য জমা দিন"}
             </Button>
           </div>
         </form>
