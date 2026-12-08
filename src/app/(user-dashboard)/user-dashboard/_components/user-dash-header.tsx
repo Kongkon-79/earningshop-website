@@ -93,7 +93,7 @@ export default function UserDashboardHeader({ fullName, balanceAmount, profileAv
 
         <h1 ref={titleRef} tabIndex={-1} className="min-w-0 break-words rounded-sm text-lg font-bold leading-snug text-slate-900 focus-visible:outline-teal-700 sm:text-xl lg:text-2xl">{title}</h1>
         <div className={cn("col-start-3 row-start-1 flex min-w-0 items-center gap-2 justify-self-end sm:gap-3", description && "row-end-3")}>
-          <CartButton requireAccount />
+          <CartButton />
           <AccountMenu fullName={fullName} profileAvatar={profileAvatar} />
         </div>
 

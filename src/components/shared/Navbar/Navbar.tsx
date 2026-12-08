@@ -5,6 +5,7 @@ import { m } from "motion/react";
 import { useSession } from "next-auth/react";
 import Image from "next/image";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { useWebsiteReducedMotion } from "@/app/(website)/_components/website-motion";
 
@@ -16,22 +17,44 @@ const links = [
 ];
 
 const linkAppearance =
-  "min-h-11 items-center rounded-lg px-3 text-sm font-medium text-slate-700 motion-safe:transition-colors hover:bg-teal-50 hover:text-teal-900";
+  "relative min-h-11 items-center rounded-lg px-3 text-sm font-medium text-slate-700 after:absolute after:bottom-1 after:left-3 after:right-3 after:h-0.5 after:rounded-full after:bg-transparent after:content-[''] motion-safe:transition-colors hover:bg-teal-50 hover:text-teal-900";
 const linkStyle = `inline-flex ${linkAppearance}`;
+const activeLinkStyle = "bg-teal-50 font-bold text-teal-900 after:bg-teal-700";
 const loginStyle =
   "min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-teal-200 bg-teal-50 px-3 text-sm font-semibold text-teal-900 transition-colors hover:border-teal-300 hover:bg-teal-100 active:bg-teal-200 motion-reduce:transition-none";
 
 export default function Navbar({ cartAction }: { cartAction?: ReactNode }) {
+  const pathname = usePathname();
   const { data: session } = useSession();
   const isSignedIn = Boolean(session?.user);
   const accountHref = isSignedIn ? "/user-dashboard" : "/login";
   const accountLabel = isSignedIn ? "My Account" : "লগইন";
   const AccountIcon = isSignedIn ? LayoutDashboard : LogIn;
   const [open, setOpen] = useState(false);
+  const [currentHash, setCurrentHash] = useState("");
   const reduceMotion = useWebsiteReducedMotion();
   const menuId = useId();
   const menuButton = useRef<HTMLButtonElement>(null);
   const closeMenu = () => setOpen(false);
+
+  useEffect(() => {
+    const syncHash = () => setCurrentHash(window.location.hash);
+    syncHash();
+    window.addEventListener("hashchange", syncHash);
+    return () => window.removeEventListener("hashchange", syncHash);
+  }, [pathname]);
+
+  const isActiveLink = (href: string) => {
+    const [hrefPath, hrefHash] = href.split("#");
+    const targetPath = hrefPath || "/";
+
+    if (hrefHash) {
+      return pathname === targetPath && currentHash === `#${hrefHash}`;
+    }
+
+    return pathname === targetPath ||
+      (targetPath !== "/" && Boolean(pathname?.startsWith(`${targetPath}/`)));
+  };
 
   useEffect(() => {
     if (!open) return;
@@ -75,7 +98,14 @@ export default function Navbar({ cartAction }: { cartAction?: ReactNode }) {
 
         <nav aria-label="প্রধান ন্যাভিগেশন" className="hidden items-center gap-1 lg:flex">
           {links.map(({ label, href }) => (
-            <Link key={href} href={href} className={linkStyle}>{label}</Link>
+            <Link
+              key={href}
+              href={href}
+              aria-current={isActiveLink(href) ? "page" : undefined}
+              className={`${linkStyle} ${isActiveLink(href) ? activeLinkStyle : ""}`}
+            >
+              {label}
+            </Link>
           ))}
         </nav>
 
@@ -127,7 +157,14 @@ export default function Navbar({ cartAction }: { cartAction?: ReactNode }) {
           <ul className="grid grid-cols-2 gap-1">
             {links.map(({ label, href }) => (
               <li key={href}>
-                <Link href={href} onClick={closeMenu} className={`${linkStyle} w-full`}>{label}</Link>
+                <Link
+                  href={href}
+                  onClick={closeMenu}
+                  aria-current={isActiveLink(href) ? "page" : undefined}
+                  className={`${linkStyle} w-full ${isActiveLink(href) ? activeLinkStyle : ""}`}
+                >
+                  {label}
+                </Link>
               </li>
             ))}
           </ul>

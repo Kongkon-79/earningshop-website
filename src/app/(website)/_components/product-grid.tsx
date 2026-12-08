@@ -387,7 +387,15 @@ function CatalogMessage({ onRetry }: { onRetry?: () => void }) {
   );
 }
 
-export default function ProductGrid({ variant = "home", requireAccount = false }: { variant?: ProductGridVariant; requireAccount?: boolean }) {
+export default function ProductGrid({
+  variant = "home",
+  requireAccount = false,
+  onMoreThanFourChange,
+}: {
+  variant?: ProductGridVariant;
+  requireAccount?: boolean;
+  onMoreThanFourChange?: (hasMoreThanFour: boolean) => void;
+}) {
   const {
     data, isPending, isError, isFetching, hasNextPage, isFetchingNextPage,
     isFetchNextPageError, fetchNextPage, refetch,
@@ -405,9 +413,14 @@ export default function ProductGrid({ variant = "home", requireAccount = false }
   for (const page of data?.pages ?? []) {
     for (const item of page.products) items.set(item.id, item);
   }
-  const isOverview = variant === "overview";
+  const isOverview = variant === "overview" || variant === "home";
   const allProducts = Array.from(items.values());
+  const hasMoreThanFourProducts = allProducts.length > 4 || Boolean(hasNextPage);
   const products = isOverview ? allProducts.slice(0, 4) : allProducts;
+
+  useEffect(() => {
+    if (variant === "home") onMoreThanFourChange?.(hasMoreThanFourProducts);
+  }, [hasMoreThanFourProducts, onMoreThanFourChange, variant]);
 
   return (
     <section id="product-list" aria-label="প্রোডাক্ট তালিকা" className="scroll-mt-24">

@@ -87,7 +87,7 @@ export default async function OverviewContainer() {
             <ArrowRight aria-hidden="true" className="size-4 shrink-0" />
           </Link>
         </div>
-        <ProductGrid variant="overview" requireAccount />
+        <ProductGrid variant="overview" />
       </section>
 
       <dl id="task-summary" aria-label="অ্যাকাউন্ট ও কাজের সারাংশ" className="grid scroll-mt-32 grid-cols-2 gap-2.5 sm:gap-4 xl:grid-cols-4">
