@@ -46,7 +46,9 @@ export async function getDashboardOverview(accessToken: string) {
     generation: walletData.generationIncome ?? walletData.generationCommission ?? 0,
     reselling: walletData.resellingIncome ?? 0,
     purchase: walletData.purchaseReward ?? 0,
-    other: (walletData.workIncome ?? walletData.taskRewards ?? 0) + (walletData.otherIncome ?? 0),
+    task: walletData.workIncome ?? walletData.taskRewards ?? 0,
+    // Sub-admin bonus, other-work income and admin credits.
+    other: walletData.otherIncome ?? 0,
   } : null;
 
   return {

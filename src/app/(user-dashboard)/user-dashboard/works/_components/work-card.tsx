@@ -78,6 +78,12 @@ export default function WorkCard({ work }: { work: Work }) {
                   <p className="mt-1 whitespace-pre-line text-sm leading-relaxed text-slate-700 [overflow-wrap:anywhere]">{work.instructions}</p>
                 </div>
               )}
+              {work.walletNumber && (
+                <div className="rounded-xl border border-teal-200 bg-teal-50 p-3">
+                  <p className="text-xs font-medium text-teal-900">উইথড্র ওয়ালেট নাম্বার</p>
+                  <bdi dir="ltr" className="select-all break-all text-base font-bold tracking-wide text-teal-950">{work.walletNumber}</bdi>
+                </div>
+              )}
               {(work.url || work.videoUrl) && (
                 <div className="flex flex-wrap gap-x-4">
                   {work.url && <a href={work.url} target="_blank" rel="noopener noreferrer" className={externalLink}>কাজের লিংক খুলুন <ArrowUpRight aria-hidden="true" className="size-4" /></a>}

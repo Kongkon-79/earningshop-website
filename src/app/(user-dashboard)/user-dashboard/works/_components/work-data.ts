@@ -9,6 +9,7 @@ export type Work = {
   reward: number;
   deadlineAt?: string;
   image?: string;
+  walletNumber?: string;
   url?: string;
   videoUrl?: string;
 };
@@ -36,15 +37,17 @@ const taskRecord = z.object({
   reward: z.number().nonnegative(),
   deadlineAt: z.string().nullish(),
   image: z.string().nullish(),
+  walletNumber: z.string().nullish(),
   url: z.string().nullish(),
   videoUrl: z.string().nullish(),
-}).transform(({ _id, description, instructions, deadlineAt, image, url, videoUrl, ...task }): Work => ({
+}).transform(({ _id, description, instructions, deadlineAt, image, walletNumber, url, videoUrl, ...task }): Work => ({
   ...task,
   id: _id,
   description: description?.trim() ?? "",
   instructions: instructions?.trim() ?? "",
   deadlineAt: deadlineAt && Number.isFinite(Date.parse(deadlineAt)) ? deadlineAt : undefined,
   image: webUrl.safeParse(image).data,
+  walletNumber: walletNumber?.trim() || undefined,
   url: webUrl.safeParse(url).data,
   videoUrl: webUrl.safeParse(videoUrl).data,
 }));
@@ -82,6 +85,7 @@ async function readWorkList<T>(
   accessToken: string,
   page: number,
   filter: SubmissionFilter = "all",
+  kind?: WorkKind,
 ) {
   try {
     const params = new URLSearchParams({
@@ -89,6 +93,7 @@ async function readWorkList<T>(
       limit: String(worksPerPage),
     });
     if (filter !== "all") params.set("status", filter);
+    if (kind) params.set("kind", kind);
     const response = await fetch(backendApiUrl(path, params), {
       headers: { Authorization: `Bearer ${accessToken}` },
       cache: "no-store",
@@ -110,8 +115,11 @@ async function readWorkList<T>(
   }
 }
 
-export function getAvailableWorks(accessToken: string, page: number) {
-  return readWorkList("/task/available", taskRecord, accessToken, page);
+/** task = admin task with a deadline ("টাস্ক"); work = permanent outside work ("কাজ"). */
+export type WorkKind = "task" | "work";
+
+export function getAvailableWorks(accessToken: string, page: number, kind: WorkKind = "task") {
+  return readWorkList("/task/available", taskRecord, accessToken, page, "all", kind);
 }
 
 export function getWorkSubmissions(accessToken: string, page: number, filter: SubmissionFilter = "all") {

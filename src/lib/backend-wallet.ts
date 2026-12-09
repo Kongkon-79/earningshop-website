@@ -65,7 +65,7 @@ const transaction = z.object({
   amount: z.number(),
   type: z.enum([
     "task_reward", "generation_commission", "withdrawal", "adjustment",
-    "referral_income", "subadmin_income", "reselling_income", "purchase_reward", "order_payment", "order_refund",
+    "referral_income", "subadmin_income", "reselling_income", "other_work_income", "purchase_reward", "order_payment", "order_refund",
   ]),
   status: z.enum(["pending", "paid", "rejected"]).nullish(),
   level: z.number().int().nullish(),

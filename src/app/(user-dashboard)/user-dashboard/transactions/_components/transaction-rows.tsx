@@ -10,8 +10,9 @@ const typeLabels = {
   adjustment: "ব্যালেন্স সমন্বয়",
   referral_income: "রেফার ইনকাম",
   subadmin_income: "সাব-অ্যাডমিন ইনকাম",
+  other_work_income: "অন্যান্য কাজের ইনকাম",
   reselling_income: "রিসেলিং ইনকাম",
-  purchase_reward: "শপিং টোকেন (ক্রয় রিওয়ার্ড)",
+  purchase_reward: "শপিং ইনকাম (ক্রয় রিওয়ার্ড)",
   order_payment: "অর্ডারে ব্যালেন্স ব্যবহার",
   order_refund: "অর্ডার বাতিল – ব্যালেন্স ফেরত",
 };

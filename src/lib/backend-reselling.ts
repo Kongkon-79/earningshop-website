@@ -72,3 +72,34 @@ export async function getSubAdminPurchases(accessToken: string): Promise<SubAdmi
     return null;
   }
 }
+
+const subAdminSummary = z.object({
+  success: z.literal(true),
+  data: z.object({
+    totalEarned: z.number(),
+    activatedCount: z.number().int().nonnegative(),
+    recent: z.array(z.object({
+      _id: z.string(),
+      amount: z.number(),
+      memberName: z.string().nullish(),
+      packageName: z.string().nullish(),
+      createdAt: z.string().nullish(),
+    })),
+  }),
+});
+export type SubAdminSummary = z.infer<typeof subAdminSummary>["data"];
+
+/** Sub-admin bonus total and latest bonuses; null on error or for non-sub-admins. */
+export async function getSubAdminSummary(accessToken: string): Promise<SubAdminSummary | null> {
+  try {
+    const response = await fetch(backendApiUrl("/package/sub-admin/summary"), {
+      headers: { Authorization: `Bearer ${accessToken}` },
+      cache: "no-store",
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!response.ok) return null;
+    return subAdminSummary.safeParse(await response.json()).data?.data ?? null;
+  } catch {
+    return null;
+  }
+}

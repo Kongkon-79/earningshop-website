@@ -7,7 +7,7 @@ import DashboardListState from "../../_components/dashboard-list-state";
 import { rewardBalanceHref } from "../../_components/dashboard-links";
 import WorkCard from "./work-card";
 import WorkResubmit from "./work-resubmit";
-import { getAvailableWorks, getWorkSubmissions, worksPerPage, type SubmissionFilter, type WorkSubmission } from "./work-data";
+import { getAvailableWorks, getWorkSubmissions, worksPerPage, type SubmissionFilter, type WorkKind, type WorkSubmission } from "./work-data";
 import { formatWorkDate, formatWorkReward } from "./work-format";
 
 const submissionStatus = {
@@ -26,13 +26,13 @@ const filters = [
 const numberFormatter = new Intl.NumberFormat("bn-BD");
 const pageLinkClass = "inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-emerald-800 hover:border-emerald-400 hover:bg-emerald-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700";
 
-function worksHref(tasksPage: number, submissionsPage: number, filter: SubmissionFilter, anchor = "") {
+function worksHref(base: string, tasksPage: number, submissionsPage: number, filter: SubmissionFilter, anchor = "") {
   const params = new URLSearchParams();
   if (tasksPage > 1) params.set("tasksPage", String(tasksPage));
   if (submissionsPage > 1) params.set("submissionsPage", String(submissionsPage));
   if (filter !== "all") params.set("submissionStatus", filter);
   const query = params.toString();
-  return `/user-dashboard/works${query ? `?${query}` : ""}${anchor}`;
+  return `${base}${query ? `?${query}` : ""}${anchor}`;
 }
 
 function Pagination({ label, page, total, href }: {
@@ -60,28 +60,31 @@ function Pagination({ label, page, total, href }: {
   );
 }
 
-export default async function WorksContainer({ tasksPage = 1, submissionsPage = 1, submissionFilter = "all" }: {
+export default async function WorksContainer({ tasksPage = 1, submissionsPage = 1, submissionFilter = "all", kind = "task" }: {
+  kind?: WorkKind;
   tasksPage?: number;
   submissionsPage?: number;
   submissionFilter?: SubmissionFilter;
 } = {}) {
+  const base = kind === "work" ? "/user-dashboard/permanent-works" : "/user-dashboard/works";
+  const noun = kind === "work" ? "কাজ" : "টাস্ক";
   const { accessToken } = await getDashboardUser();
   const [works, submissions] = await Promise.all([
-    getAvailableWorks(accessToken, tasksPage),
+    getAvailableWorks(accessToken, tasksPage, kind),
     getWorkSubmissions(accessToken, submissionsPage, submissionFilter),
   ]);
 
   const workPageCount = Math.max(1, Math.ceil((works?.total ?? 0) / worksPerPage));
   const submissionPageCount = Math.max(1, Math.ceil((submissions?.total ?? 0) / worksPerPage));
   if ((works && tasksPage > workPageCount) || (submissions && submissionsPage > submissionPageCount)) {
-    redirect(worksHref(works ? Math.min(tasksPage, workPageCount) : tasksPage, submissions ? Math.min(submissionsPage, submissionPageCount) : submissionsPage, submissionFilter));
+    redirect(worksHref(base, works ? Math.min(tasksPage, workPageCount) : tasksPage, submissions ? Math.min(submissionsPage, submissionPageCount) : submissionsPage, submissionFilter));
   }
 
   return (
     <div className="space-y-6 pt-[var(--dashboard-gutter)] sm:space-y-8">
       <section id="available-works" aria-labelledby="available-works-title" className="scroll-mt-32">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <h2 id="available-works-title" className="font-bold text-slate-900 sm:text-lg">সক্রিয় কাজ</h2>
+          <h2 id="available-works-title" className="font-bold text-slate-900 sm:text-lg">সক্রিয় {noun}</h2>
           <a href="#my-submissions" className={pageLinkClass}>আমার জমা দেখুন <ArrowRight aria-hidden="true" className="size-4" /></a>
         </div>
         {works?.items.length ? (
@@ -93,11 +96,11 @@ export default async function WorksContainer({ tasksPage = 1, submissionsPage = 
         ) : (
           <DashboardListState
             icon={<BriefcaseBusiness className="size-5" />}
-            message={works ? "এখন কোনো কাজ উপলভ্য নেই।" : "কাজের তালিকা লোড করা যায়নি।"}
+            message={works ? `এখন কোনো ${noun} উপলভ্য নেই।` : `${noun}ের তালিকা লোড করা যায়নি।`}
             retry={!works}
           />
         )}
-        <Pagination label="কাজের তালিকার পেজ" page={tasksPage} total={workPageCount} href={(page) => worksHref(page, submissionsPage, submissionFilter, "#available-works")} />
+        <Pagination label="কাজের তালিকার পেজ" page={tasksPage} total={workPageCount} href={(page) => worksHref(base, page, submissionsPage, submissionFilter, "#available-works")} />
       </section>
 
       <section id="my-submissions" aria-labelledby="my-submissions-title" className="scroll-mt-32">
@@ -109,7 +112,7 @@ export default async function WorksContainer({ tasksPage = 1, submissionsPage = 
           {filters.map(([status, label]) => (
             <Link
               key={status}
-              href={worksHref(tasksPage, 1, status, "#my-submissions")}
+              href={worksHref(base, tasksPage, 1, status, "#my-submissions")}
               aria-current={status === submissionFilter ? "page" : undefined}
               prefetch={false}
               className={cn(pageLinkClass, status === submissionFilter && "border-emerald-800 bg-emerald-800 text-white hover:bg-emerald-900")}
@@ -169,7 +172,7 @@ export default async function WorksContainer({ tasksPage = 1, submissionsPage = 
             />
           )}
         </div>
-        <Pagination label="জমা দেওয়া কাজের পেজ" page={submissionsPage} total={submissionPageCount} href={(page) => worksHref(tasksPage, page, submissionFilter, "#my-submissions")} />
+        <Pagination label="জমা দেওয়া কাজের পেজ" page={submissionsPage} total={submissionPageCount} href={(page) => worksHref(base, tasksPage, page, submissionFilter, "#my-submissions")} />
       </section>
     </div>
   );
