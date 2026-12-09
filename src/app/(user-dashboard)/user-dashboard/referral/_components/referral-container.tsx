@@ -18,7 +18,7 @@ export default async function ReferralContainer() {
 
         <aside className="flex items-start gap-2.5 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm leading-relaxed text-amber-950 sm:p-5">
           <Info aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-amber-800" />
-          <p>রেফারেল বোনাস স্বয়ংক্রিয়ভাবে যোগ হয় না। অ্যাডমিন যাচাই করে ম্যানুয়ালি ব্যালেন্সে যোগ করবেন।</p>
+          <p>আপনার লিংকে জয়েন করা কেউ প্যাকেজ কিনলে, অ্যাডমিন অনুমোদন দেওয়ার সাথে সাথে রেফার বোনাস ও জেনারেশন কমিশন স্বয়ংক্রিয়ভাবে আপনার ইনকামে যোগ হবে।</p>
         </aside>
       </div>
 

@@ -1,7 +1,8 @@
 import { z } from "zod";
 import { getGenerationSummary } from "./backend-generations";
 import { backendApiUrl } from "./backend-url";
-import { getTaskRewardBalance, getWalletBalance, getWalletTransactions } from "./backend-wallet";
+import { getBanners } from "./backend-banners";
+import { getPublicSettings, getTaskRewardBalance, getTopEarners, getWalletBalance, getWalletTransactions } from "./backend-wallet";
 
 const submissionCount = z.object({
   success: z.literal(true),
@@ -24,18 +25,29 @@ async function countSubmissions(accessToken: string, status: "pending" | "approv
 }
 
 export async function getDashboardOverview(accessToken: string) {
-  const [wallet, taskRewards, pending, approved, generations, transactions] = await Promise.all([
+  const [wallet, taskRewards, pending, approved, generations, transactions, settings, topEarners, banners] = await Promise.all([
     getWalletBalance(accessToken),
     getTaskRewardBalance(accessToken),
     countSubmissions(accessToken, "pending"),
     countSubmissions(accessToken, "approved"),
     getGenerationSummary(accessToken),
     getWalletTransactions(accessToken, 1, 4),
+    getPublicSettings(),
+    getTopEarners(5),
+    getBanners(),
   ]);
   const walletData = wallet.ok ? wallet.result.data : null;
-  const totalEarnings = walletData?.taskRewards != null && walletData.generationCommission != null
+  const totalEarnings = walletData?.totalIncome ?? (walletData?.taskRewards != null && walletData.generationCommission != null
     ? walletData.taskRewards + walletData.generationCommission
-    : null;
+    : null);
+  // Client: 5 income boxes, all summed into one total income.
+  const incomes = walletData ? {
+    referral: walletData.referralIncome ?? walletData.referralBonus ?? 0,
+    generation: walletData.generationIncome ?? walletData.generationCommission ?? 0,
+    reselling: walletData.resellingIncome ?? 0,
+    purchase: walletData.purchaseReward ?? 0,
+    other: (walletData.workIncome ?? walletData.taskRewards ?? 0) + (walletData.otherIncome ?? 0),
+  } : null;
 
   return {
     balance: walletData?.balance ?? null,
@@ -48,5 +60,10 @@ export async function getDashboardOverview(accessToken: string) {
     pending,
     approved,
     recentTransactions: transactions.ok ? transactions.result.data : null,
+    incomes,
+    tokenBalance: walletData?.tokenBalance ?? null,
+    settings,
+    topEarners,
+    banners,
   };
 }

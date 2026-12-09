@@ -1,16 +1,18 @@
 import {
-  ArrowRight, Banknote, BriefcaseBusiness, CircleCheck, CirclePlay, GitBranch, Inbox,
-  UsersRound, Wallet,
+  ArrowRight, Banknote, BriefcaseBusiness, CircleCheck, CirclePlay, Coins, GitBranch, Inbox, Megaphone,
+  Repeat2, Share2, ShoppingBag, UsersRound, Wallet,
 } from "lucide-react";
 import Link from "next/link";
 import ProductGrid from "@/app/(website)/_components/product-grid";
 import { getDashboardUser } from "@/lib/dashboard-auth";
 import { getDashboardOverview } from "@/lib/dashboard-overview";
+import { getDashboardMembership } from "@/lib/membership";
 import TransactionRows from "../transactions/_components/transaction-rows";
 import { generationHref, referralHref, transactionsHref, withdrawHref } from "./dashboard-links";
 import DashboardListState from "./dashboard-list-state";
 import DashboardReferralCard from "./dashboard-referral-card";
-import DashboardTokenBalance from "./dashboard-token-balance";
+import DashboardBannerSlider from "./dashboard-banner-slider";
+import TopEarnersCard from "./top-earners-card";
 
 const numberFormat = new Intl.NumberFormat("bn-BD", { maximumFractionDigits: 2 });
 
@@ -20,8 +22,20 @@ function formatAmount(value: number | null | undefined, currency = "") {
 
 export default async function OverviewContainer() {
   const user = await getDashboardUser();
-  const { balance, totalEarnings, taskRewards, referralBonus, adjustmentCredits, adjustmentDebits, directReferrals, pending, approved, recentTransactions } = await getDashboardOverview(user.accessToken);
-  const stats = [
+  const {
+    balance, totalEarnings, taskRewards, referralBonus, adjustmentCredits, adjustmentDebits, directReferrals, pending, approved,
+    recentTransactions, incomes, settings, topEarners, banners, tokenBalance,
+  } = await getDashboardOverview(user.accessToken);
+  const { isMember } = await getDashboardMembership();
+  const incomeBoxes = [
+    { title: "রেফার ইনকাম", value: incomes?.referral, icon: Share2 },
+    { title: "জেনারেশন ইনকাম", value: incomes?.generation, icon: GitBranch },
+    { title: "রিসেলিং ইনকাম", value: incomes?.reselling, icon: Repeat2 },
+    // Client: token & tasks are only for package members.
+    ...(isMember ? [{ title: "শপিং টোকেন", value: incomes?.purchase, icon: ShoppingBag, hint: settings ? `প্রতি ক্রয়ে ${numberFormat.format(settings.purchaseRewardRate)}%` : undefined }] : []),
+    { title: "কাজ ও অন্যান্য ইনকাম", value: incomes?.other, icon: Coins },
+  ];
+  const statsAll = [
     {
       title: "মোট আয়",
       value: formatAmount(totalEarnings, "৳"),
@@ -35,6 +49,8 @@ export default async function OverviewContainer() {
     { title: "পেন্ডিং কাজ", value: formatAmount(pending), detail: "যাচাইয়ের অপেক্ষায়", icon: BriefcaseBusiness },
     { title: "অ্যাপ্রুভড কাজ", value: formatAmount(approved), detail: "সর্বমোট", icon: CircleCheck },
   ];
+  // Work stats (pending/approved tasks) only make sense for members.
+  const stats = isMember ? statsAll : statsAll.slice(0, 2);
   const quickActions = [
     { label: "উইথড্র", icon: Banknote, href: withdrawHref },
     { label: "জেনারেশন", icon: GitBranch, href: generationHref },
@@ -43,6 +59,18 @@ export default async function OverviewContainer() {
 
   return (
     <div className="space-y-4 pt-[var(--dashboard-gutter)] sm:space-y-5">
+      {settings?.notice && (
+        <section aria-labelledby="notice-title" role="status" className="flex gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-amber-950">
+          <Megaphone aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-amber-700" />
+          <div className="min-w-0">
+            <h2 id="notice-title" className="font-bold">{settings.notice.title || "নোটিশ বোর্ড"}</h2>
+            <p className="mt-1 whitespace-pre-line text-sm leading-relaxed">{settings.notice.text}</p>
+          </div>
+        </section>
+      )}
+
+      <DashboardBannerSlider banners={banners} />
+
       <section aria-labelledby="overview-welcome-title" className="rounded-2xl bg-teal-900 bg-gradient-to-br from-emerald-900 via-teal-800 to-teal-700 px-4 py-5 text-white sm:p-6 lg:p-7">
         <p className="text-sm font-semibold text-emerald-100">আপনার ড্যাশবোর্ড</p>
         <h2 id="overview-welcome-title" className="mt-2 text-xl font-bold leading-snug [overflow-wrap:anywhere] sm:text-2xl">
@@ -52,10 +80,16 @@ export default async function OverviewContainer() {
           ব্যালেন্স, রেফারেল, কাজ ও উইথড্রের তথ্য এক জায়গায় দেখুন।
         </p>
         <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-3">
-          <div id="token-balance" tabIndex={-1} className="min-w-0 max-w-full scroll-mt-32 rounded-xl bg-white/15 px-3 py-2">
-            <p className="text-xs font-medium text-teal-50">টোকেন ব্যালেন্স</p>
-            <p className="text-xl font-bold tabular-nums [overflow-wrap:anywhere]"><DashboardTokenBalance /></p>
-          </div>
+          {isMember ? (
+            <div id="token-balance" tabIndex={-1} className="min-w-0 max-w-full scroll-mt-32 rounded-xl bg-white/15 px-3 py-2">
+              <p className="text-xs font-medium text-teal-50">টোকেন ব্যালেন্স</p>
+              <p className="text-xl font-bold tabular-nums [overflow-wrap:anywhere]">{formatAmount(tokenBalance, "৳")}</p>
+            </div>
+          ) : (
+            <Link href="/user-dashboard/packages" className="min-w-0 max-w-full rounded-xl bg-amber-300 px-3 py-2 text-sm font-semibold text-amber-950 hover:bg-amber-200">
+              প্যাকেজ কিনে কাজ ও টোকেন আনলক করুন →
+            </Link>
+          )}
           <div className="flex min-w-0 flex-wrap items-center gap-3">
             <div id="reward-balance" tabIndex={-1} className="min-w-0 max-w-full scroll-mt-32 rounded-xl bg-white/15 px-3 py-2">
               <p className="text-xs font-medium text-teal-50">উপলব্ধ ওয়ালেট ব্যালেন্স</p>
@@ -74,6 +108,30 @@ export default async function OverviewContainer() {
             </Link>
           </div>
         </div>
+      </section>
+
+      <section aria-labelledby="income-title" className="space-y-3">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 id="income-title" className="text-xl font-bold text-slate-900 sm:text-2xl">আমার ইনকাম</h2>
+          <p className="text-sm text-slate-600">
+            মোট ইনকাম <strong className="tabular-nums text-emerald-800">{formatAmount(totalEarnings, "৳")}</strong>
+            {settings && <> · উইথড্র/টোকেন ব্যবহারে সার্ভিস চার্জ {numberFormat.format(settings.serviceChargeRate)}%</>}
+          </p>
+        </div>
+        <dl className={`grid grid-cols-2 gap-2.5 sm:gap-4 ${isMember ? "lg:grid-cols-5" : "lg:grid-cols-4"}`}>
+          {incomeBoxes.map(({ title, value, icon: Icon, hint }) => (
+            <div key={title} className="min-w-0 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm sm:p-4">
+              <dt className="flex min-h-9 items-center justify-between gap-1.5 text-xs font-medium text-slate-700 sm:text-sm">
+                {title}
+                <span className="grid size-8 shrink-0 place-items-center rounded-full bg-emerald-50 text-emerald-800">
+                  <Icon aria-hidden="true" className="size-4" />
+                </span>
+              </dt>
+              <dd className="mt-2 text-xl font-bold tabular-nums text-slate-900 sm:text-2xl">{formatAmount(value, "৳")}</dd>
+              {hint && <dd className="mt-1 text-xs text-slate-600">{hint}</dd>}
+            </div>
+          ))}
+        </dl>
       </section>
 
       <section aria-labelledby="overview-products-title" className="space-y-3 sm:space-y-4">
@@ -104,6 +162,8 @@ export default async function OverviewContainer() {
           </div>
         ))}
       </dl>
+
+      <TopEarnersCard earners={topEarners} showAllHref="/user-dashboard/top-earners" />
 
       <div className="grid gap-3 sm:gap-4 lg:grid-cols-2">
         <DashboardReferralCard referralCode={user.referralCode} detailsHref={referralHref} />

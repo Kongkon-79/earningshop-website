@@ -1,16 +1,20 @@
 import { Suspense } from "react";
-import { getDashboardTokenBalance } from "@/lib/dashboard-auth";
-import { formatTokens } from "@/lib/product-catalog";
+import { getWalletBalance } from "@/lib/backend-wallet";
+import { getDashboardUser } from "@/lib/dashboard-auth";
+import { formatProductPrice } from "@/lib/product-catalog";
 
+/** Shopping token balance (2% purchase reward pocket), shown in ৳. */
 async function TokenBalanceAmount() {
-  const balance = await getDashboardTokenBalance();
+  const user = await getDashboardUser();
+  const wallet = user.role === "user" ? await getWalletBalance(user.accessToken) : null;
+  const balance = wallet?.ok ? wallet.result.data.tokenBalance ?? null : null;
 
   return balance === null ? (
     <>
       <span aria-hidden="true">—</span>
-      <span className="sr-only">তথ্য পাওয়া যায়নি</span>
+      <span className="sr-only">তথ্য পাওয়া যায়নি</span>
     </>
-  ) : <>{formatTokens(balance)}</>;
+  ) : <>{formatProductPrice(balance)}</>;
 }
 
 export default function DashboardTokenBalance() {

@@ -1,7 +1,7 @@
 import { ArrowLeft, ArrowRight, Banknote } from "lucide-react";
 import Link from "next/link";
 import type { Withdrawal } from "@/lib/backend-wallet";
-import { paymentMethodLabels } from "@/lib/checkout";
+import { withdrawalMethodLabels } from "@/lib/withdrawals";
 import { formatProductPrice } from "@/lib/product-catalog";
 import { cn } from "@/lib/utils";
 import { withdrawHref } from "../../_components/dashboard-links";
@@ -34,7 +34,7 @@ export default function WithdrawHistory({ withdrawals, page, pageCount }: { with
                 <div className="min-w-0 flex-1 basis-44 space-y-1">
                   <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                     <span className="break-all font-bold tabular-nums text-slate-900">{formatProductPrice(withdrawal.amount)}</span>
-                    <span className="text-sm text-slate-600">{paymentMethodLabels[withdrawal.paymentMethod]}</span>
+                    <span className="text-sm text-slate-600">{withdrawalMethodLabels[withdrawal.paymentMethod]}{withdrawal.source === "token" ? " · টোকেন" : ""}</span>
                   </div>
                   <p className="flex flex-wrap gap-x-2 text-sm text-slate-600">
                     <bdi dir="ltr" className="[overflow-wrap:anywhere]">{withdrawal.phoneNumber}</bdi>

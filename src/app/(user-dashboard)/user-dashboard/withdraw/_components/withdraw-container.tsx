@@ -1,7 +1,8 @@
 import { Wallet } from "lucide-react";
 import { redirect } from "next/navigation";
-import { getMyWithdrawals, getWalletBalance } from "@/lib/backend-wallet";
+import { getMyWithdrawals, getPublicSettings, getWalletBalance } from "@/lib/backend-wallet";
 import { getDashboardUser } from "@/lib/dashboard-auth";
+import { getDashboardMembership } from "@/lib/membership";
 import { formatProductPrice } from "@/lib/product-catalog";
 import { withdrawHref } from "../../_components/dashboard-links";
 import DashboardListState from "../../_components/dashboard-list-state";
@@ -18,9 +19,11 @@ export default async function WithdrawContainer({ page }: { page: number }) {
     );
   }
 
-  const [wallet, history] = await Promise.all([
+  const [wallet, history, settings, membership] = await Promise.all([
     getWalletBalance(user.accessToken),
     getMyWithdrawals(user.accessToken, page),
+    getPublicSettings(),
+    getDashboardMembership(),
   ]);
   const balance = wallet.ok ? wallet.result.data : null;
   const pageCount = history.ok ? Math.max(1, Math.ceil(history.result.meta.total / history.result.meta.limit)) : 1;
@@ -45,7 +48,14 @@ export default async function WithdrawContainer({ page }: { page: number }) {
         </section>
       )}
 
-      <WithdrawForm balance={balance?.balance ?? null} historyPage={page} />
+      <WithdrawForm
+        balance={balance ? balance.mainBalance ?? balance.balance : null}
+        tokenBalance={membership.isMember ? balance?.tokenBalance ?? null : null}
+        historyPage={page}
+        serviceChargeRate={settings?.serviceChargeRate}
+        tokenChargeRate={settings?.tokenWithdrawChargeRate}
+        minWithdrawal={settings?.minWithdrawal}
+      />
       <WithdrawHistory withdrawals={history.ok ? history.result.data : null} page={page} pageCount={pageCount} />
     </div>
   );

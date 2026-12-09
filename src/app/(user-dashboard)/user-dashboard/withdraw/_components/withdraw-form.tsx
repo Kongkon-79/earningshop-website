@@ -6,10 +6,9 @@ import { useRef, useState, useTransition, type FormEvent } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { mobilePaymentMethods, paymentMethodLabels } from "@/lib/checkout";
 import { formatProductPrice } from "@/lib/product-catalog";
 import { cn } from "@/lib/utils";
-import { minimumWithdrawal, withdrawalInput, withdrawalServiceChargeRate } from "@/lib/withdrawals";
+import { minimumWithdrawal as fallbackMinimum, withdrawalInput, withdrawalMethodLabels, withdrawalMethods, withdrawalServiceChargeRate as fallbackRate } from "@/lib/withdrawals";
 import { withdrawHref } from "../../_components/dashboard-links";
 
 const presets = [100, 500, 1000];
@@ -23,7 +22,22 @@ function parseAmount(value: string) {
   return result.success ? result.data : null;
 }
 
-export default function WithdrawForm({ balance, historyPage }: { balance: number | null; historyPage: number }) {
+export default function WithdrawForm({ balance: incomeBalance, tokenBalance, historyPage, serviceChargeRate, tokenChargeRate, minWithdrawal }: {
+  /** Income (main) balance. */
+  balance: number | null;
+  /** Shopping token balance; null when the user is not a package member. */
+  tokenBalance?: number | null;
+  historyPage: number;
+  serviceChargeRate?: number;
+  tokenChargeRate?: number;
+  minWithdrawal?: number;
+}) {
+  const [source, setSource] = useState<"main" | "token">("main");
+  const usingToken = source === "token" && tokenBalance != null;
+  const balance = usingToken ? tokenBalance : incomeBalance;
+  // Token withdraw uses the super-admin "token withdraw %".
+  const withdrawalServiceChargeRate = usingToken ? tokenChargeRate ?? fallbackRate : serviceChargeRate ?? fallbackRate;
+  const minimumWithdrawal = Math.max(fallbackMinimum, minWithdrawal ?? 0);
   const router = useRouter();
   const lock = useRef(false);
   const [busy, setBusy] = useState(false);
@@ -61,9 +75,10 @@ export default function WithdrawForm({ balance, historyPage }: { balance: number
       amount: requested,
       paymentMethod: fields.get("paymentMethod"),
       phoneNumber: fields.get("phoneNumber"),
+      source: usingToken ? "token" : "main",
     });
-    if (!input.success) {
-      setError(requested === null ? minError : "সঠিক মোবাইল অ্যাকাউন্ট নম্বর দিন।");
+    if (!input.success || input.data.amount < minimumWithdrawal) {
+      setError(requested === null || requested < minimumWithdrawal ? minError : "সঠিক মোবাইল অ্যাকাউন্ট নম্বর দিন।");
       return;
     }
 
@@ -102,6 +117,23 @@ export default function WithdrawForm({ balance, historyPage }: { balance: number
 
       <form onSubmit={submit} aria-busy={isBusy} className="mt-4 space-y-4 sm:mt-5" onChange={() => setError("")}>
         <fieldset disabled={isBusy} className="min-w-0 space-y-4">
+          {tokenBalance != null && (
+            <div role="radiogroup" aria-label="কোন ব্যালেন্স থেকে" className="grid grid-cols-2 gap-2">
+              {([["main", "ইনকাম ব্যালেন্স", incomeBalance], ["token", "টোকেন ব্যালেন্স", tokenBalance]] as const).map(([value, label, amount]) => (
+                <button
+                  key={value}
+                  type="button"
+                  role="radio"
+                  aria-checked={source === value}
+                  onClick={() => { setSource(value); setError(""); }}
+                  className={cn("rounded-xl border p-2.5 text-left text-sm", source === value ? "border-emerald-600 bg-emerald-50 font-semibold text-emerald-900" : "border-slate-200 bg-white text-slate-700")}
+                >
+                  {label}
+                  <span className="block tabular-nums">{amount == null ? "—" : formatProductPrice(amount)}</span>
+                </button>
+              ))}
+            </div>
+          )}
           <div className="space-y-2">
             <label className="block text-sm font-semibold text-slate-900">
               পরিমাণ (৳) <span aria-hidden="true" className="text-red-700">*</span>
@@ -142,14 +174,14 @@ export default function WithdrawForm({ balance, historyPage }: { balance: number
             মাধ্যম <span aria-hidden="true" className="text-red-700">*</span>
             <span className="relative mt-2 block">
               <select name="paymentMethod" defaultValue="bkash" required className="min-h-11 w-full appearance-none rounded-xl border border-slate-300 bg-white px-3 pr-9 text-base font-normal shadow-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700 disabled:opacity-60 sm:text-sm">
-                {mobilePaymentMethods.options.map((method) => <option key={method} value={method}>{paymentMethodLabels[method]}</option>)}
+                {withdrawalMethods.options.map((method) => <option key={method} value={method}>{withdrawalMethodLabels[method]}</option>)}
               </select>
               <ChevronDown aria-hidden="true" className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-slate-500" />
             </span>
           </label>
 
           <label className="block text-sm font-semibold text-slate-900">
-            অ্যাকাউন্ট নম্বর <span aria-hidden="true" className="text-red-700">*</span>
+            অ্যাকাউন্ট / মোবাইল নম্বর <span aria-hidden="true" className="text-red-700">*</span>
             <Input name="phoneNumber" type="tel" dir="ltr" placeholder="01XXXXXXXXX" autoComplete="tel" required className={inputClass} />
           </label>
         </fieldset>
@@ -160,11 +192,11 @@ export default function WithdrawForm({ balance, historyPage }: { balance: number
             <dd className="font-semibold tabular-nums">{formatProductPrice(requested ?? 0)}</dd>
           </div>
           <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-slate-600">
-            <dt>সার্ভিস চার্জ ({withdrawalServiceChargeRate}%)</dt>
+            <dt>{usingToken ? "টোকেন উইথড্র চার্জ" : "সার্ভিস চার্জ"} ({withdrawalServiceChargeRate}%)</dt>
             <dd className="font-semibold tabular-nums">{formatProductPrice(estimatedCharge)}</dd>
           </div>
           <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 font-semibold text-emerald-800">
-            <dt>আনুমানিক হাতে পাবেন</dt>
+            <dt>Pay Amount (হাতে পাবেন)</dt>
             <dd className="tabular-nums">{formatProductPrice(estimatedNet)}</dd>
           </div>
           <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 font-bold text-slate-900">

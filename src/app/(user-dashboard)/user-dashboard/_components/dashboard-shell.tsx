@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
+import type { Membership } from "@/lib/membership";
 import { cn } from "@/lib/utils";
 import UserDashboardHeader from "./user-dash-header";
 import UserDashboardSidebar from "./user-dash-sidebar";
@@ -8,13 +9,14 @@ import UserDashboardSidebar from "./user-dash-sidebar";
 type DashboardShellProps = {
   fullName: string;
   balanceAmount: ReactNode;
+  membership: Membership;
   profileAvatar: ReactNode;
   initiallyCollapsed: boolean;
   sidebarCookieName: string;
   children: ReactNode;
 };
 
-export default function DashboardShell({ fullName, balanceAmount, profileAvatar, initiallyCollapsed, sidebarCookieName, children }: DashboardShellProps) {
+export default function DashboardShell({ fullName, balanceAmount, membership, profileAvatar, initiallyCollapsed, sidebarCookieName, children }: DashboardShellProps) {
   const [collapsed, setCollapsed] = useState(initiallyCollapsed);
 
   function toggleSidebar() {
@@ -36,10 +38,10 @@ export default function DashboardShell({ fullName, balanceAmount, profileAvatar,
         মূল কনটেন্টে যান
       </a>
       <aside id="desktop-dashboard-sidebar" className="sticky top-0 hidden h-dvh overflow-hidden border-r border-slate-200 bg-white lg:block">
-        <UserDashboardSidebar balanceAmount={balanceAmount} collapsed={collapsed} />
+        <UserDashboardSidebar balanceAmount={balanceAmount} membership={membership} collapsed={collapsed} />
       </aside>
       <div className="min-w-0">
-        <UserDashboardHeader fullName={fullName} balanceAmount={balanceAmount} profileAvatar={profileAvatar} sidebarCollapsed={collapsed} onToggleSidebar={toggleSidebar} />
+        <UserDashboardHeader fullName={fullName} balanceAmount={balanceAmount} membership={membership} profileAvatar={profileAvatar} sidebarCollapsed={collapsed} onToggleSidebar={toggleSidebar} />
         <main id="dashboard-content" tabIndex={-1} className="scroll-mt-32 px-[var(--dashboard-gutter)] pb-6 focus:outline-none lg:pb-10">
           {children}
         </main>

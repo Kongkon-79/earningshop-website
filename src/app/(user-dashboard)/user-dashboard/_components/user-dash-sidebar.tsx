@@ -8,17 +8,19 @@ import type { ReactNode } from "react";
 import LogoutModal from "@/components/modals/LogoutModal";
 import { cn } from "@/lib/utils";
 
-import { dashboardLinks, settingsHref, tokenBalanceHref } from "./dashboard-links";
+import type { Membership } from "@/lib/membership";
+import { settingsHref, tokenBalanceHref, visibleDashboardLinks } from "./dashboard-links";
 
 const itemClass = "flex min-h-11 items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium leading-snug";
 
 type UserDashboardSidebarProps = {
   balanceAmount: ReactNode;
+  membership: Membership;
   collapsed?: boolean;
   onNavigate?: () => void;
 };
 
-export default function UserDashboardSidebar({ balanceAmount, collapsed = false, onNavigate }: UserDashboardSidebarProps) {
+export default function UserDashboardSidebar({ balanceAmount, membership, collapsed = false, onNavigate }: UserDashboardSidebarProps) {
   const pathname = usePathname();
   const linkClass = cn(itemClass, collapsed && "justify-center px-0");
   const labelClass = collapsed ? "sr-only" : undefined;
@@ -51,7 +53,7 @@ export default function UserDashboardSidebar({ balanceAmount, collapsed = false,
         />
       </Link>
 
-      <Link
+      {membership.isMember && <Link
         href={tokenBalanceHref}
         onClick={onNavigate}
         title={collapsed ? "টোকেন ব্যালেন্স দেখুন" : undefined}
@@ -65,10 +67,10 @@ export default function UserDashboardSidebar({ balanceAmount, collapsed = false,
           <span className="block text-xs font-medium text-slate-300">টোকেন ব্যালেন্স</span>
           <span className="mt-1 block text-xl font-bold leading-none tabular-nums [overflow-wrap:anywhere]">{balanceAmount}</span>
         </span>
-      </Link>
+      </Link>}
 
       <nav aria-label="ড্যাশবোর্ড ন্যাভিগেশন" className="-mx-1 mt-1 min-h-0 flex-1 space-y-1 overflow-y-auto overscroll-y-contain px-1 py-1 lg:mt-2 [scrollbar-color:#cbd5e1_transparent] [scrollbar-width:thin]">
-        {dashboardLinks.map(({ href, label, icon: Icon }) => {
+        {visibleDashboardLinks(membership).map(({ href, label, icon: Icon }) => {
           const current = pathname === href;
           const inSection = (href === settingsHref || href === "/user-dashboard/orders") && pathname.startsWith(href + "/");
           return (

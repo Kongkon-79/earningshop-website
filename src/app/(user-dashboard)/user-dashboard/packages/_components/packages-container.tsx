@@ -1,6 +1,7 @@
 import { ArrowLeft, ArrowRight, Package } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { getOrderPaymentMethods } from "@/lib/backend-orders";
 import { getAvailablePackages, getMyPackagePurchases } from "@/lib/backend-packages";
 import { getDashboardUser } from "@/lib/dashboard-auth";
 import { formatProductPrice } from "@/lib/product-catalog";
@@ -25,10 +26,14 @@ export default async function PackagesContainer({ page }: { page: number }) {
     );
   }
 
-  const [catalog, history] = await Promise.all([
+  const [catalog, history, paymentOptions] = await Promise.all([
     getAvailablePackages(user.accessToken, page),
     getMyPackagePurchases(user.accessToken),
+    getOrderPaymentMethods(),
   ]);
+  // Only methods the super admin has set a receiving number for.
+  const paymentNumbers = (paymentOptions ?? []).flatMap((option) =>
+    option.method === "cod" ? [] : [{ method: option.method, number: option.number }]);
   const pageCount = catalog.ok ? Math.max(1, Math.ceil(catalog.result.meta.count / catalog.result.meta.limit)) : 1;
   if (catalog.ok && page > pageCount) redirect(packagesHref(pageCount));
   const packages = catalog.ok ? catalog.result.data : [];
@@ -65,7 +70,7 @@ export default async function PackagesContainer({ page }: { page: number }) {
                   </div>
                 </dl>
 
-                <PackagePurchaseDialog packageId={pack._id} name={pack.name} price={pack.price} />
+                <PackagePurchaseDialog packageId={pack._id} name={pack.name} price={pack.price} paymentNumbers={paymentNumbers} />
               </li>
             ))}
           </ul>

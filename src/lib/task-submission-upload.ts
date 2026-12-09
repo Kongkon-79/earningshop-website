@@ -79,6 +79,10 @@ export async function uploadTaskProof(request: Request, id: string, action: "sub
 
   const proof = new FormData();
   proof.append("image", image);
+  const walletAddress = formData.get("walletAddress");
+  if (typeof walletAddress === "string" && walletAddress.trim()) {
+    proof.append("walletAddress", walletAddress.trim().slice(0, 200));
+  }
 
   try {
     const path = resubmitting ? "/task/submissions/" + id + "/resubmit" : "/task/" + id + "/submissions";

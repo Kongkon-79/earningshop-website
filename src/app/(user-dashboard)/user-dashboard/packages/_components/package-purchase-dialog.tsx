@@ -1,6 +1,6 @@
 "use client";
 
-import { LoaderCircle, Truck } from "lucide-react";
+import { Check, Copy, LoaderCircle, Truck } from "lucide-react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useRef, useState, type FormEvent } from "react";
@@ -8,7 +8,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { mobilePaymentMethods, paymentMethodLabels } from "@/lib/checkout";
+import { paymentMethodLabels } from "@/lib/checkout";
 import type { PackagePaymentMethod } from "@/lib/backend-packages";
 import { formatProductPrice } from "@/lib/product-catalog";
 import { cn } from "@/lib/utils";
@@ -17,13 +17,58 @@ const purchaseButton = "min-h-11 rounded-xl bg-emerald-800 px-4 font-semibold te
 const fieldClass = "mt-1.5 min-h-11 rounded-xl border-slate-300 bg-white";
 const unknownResult = "রিকোয়েস্টের ফল নিশ্চিত করা যায়নি। আমার পারচেজে স্ট্যাটাস দেখুন।";
 
-export default function PackagePurchaseDialog({ packageId, name, price }: { packageId: string; name: string; price: number }) {
+type PaymentNumber = { method: Exclude<PackagePaymentMethod, "cod">; number: string };
+
+function PaymentNumberBox({ label, number, amount }: { label: string; number: string; amount: number }) {
+  const [copied, setCopied] = useState<"idle" | "copied" | "error">("idle");
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(number);
+      setCopied("copied");
+    } catch {
+      setCopied("error");
+    }
+  }
+  return (
+    <div className="space-y-2 rounded-xl border border-teal-200 bg-teal-50/80 p-3">
+      <p className="text-sm text-teal-950">
+        নিচের {label} নম্বরে <strong className="tabular-nums">{formatProductPrice(amount)}</strong> সেন্ড মানি করুন, তারপর আপনার নম্বর ও ট্রানজ্যাকশন আইডি দিন।
+      </p>
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-teal-100 bg-white px-3 py-2">
+        <div className="min-w-0">
+          <p className="text-xs font-medium text-slate-600">টাকা পাঠানোর নম্বর</p>
+          <bdi dir="ltr" className="select-all break-all text-base font-bold tracking-wide text-teal-950">{number}</bdi>
+        </div>
+        <button
+          type="button"
+          onClick={() => void copy()}
+          aria-label={label + " নম্বর কপি করুন"}
+          className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-teal-200 px-3 text-sm font-semibold text-teal-900 hover:bg-teal-50"
+        >
+          {copied === "copied" ? <Check aria-hidden="true" className="size-4" /> : <Copy aria-hidden="true" className="size-4" />}
+          {copied === "copied" ? "কপি হয়েছে" : "কপি করুন"}
+        </button>
+      </div>
+      {copied === "error" && <p role="status" className="text-sm text-amber-950">নম্বরটি নির্বাচন করে কপি করুন।</p>}
+    </div>
+  );
+}
+
+export default function PackagePurchaseDialog({ packageId, name, price, paymentNumbers }: {
+  packageId: string;
+  name: string;
+  price: number;
+  paymentNumbers: PaymentNumber[];
+}) {
+  const defaultMethod: PackagePaymentMethod = paymentNumbers[0]?.method ?? "cod";
+  const methods: PackagePaymentMethod[] = [...paymentNumbers.map((item) => item.method), "cod"];
   const router = useRouter();
   const submitting = useRef(false);
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [paymentMethod, setPaymentMethod] = useState<PackagePaymentMethod>("bkash");
+  const [paymentMethod, setPaymentMethod] = useState<PackagePaymentMethod>(defaultMethod);
+  const selectedNumber = paymentNumbers.find((item) => item.method === paymentMethod)?.number;
 
   function changeOpen(next: boolean) {
     if (submitting.current) return;
@@ -63,7 +108,7 @@ export default function PackagePurchaseDialog({ packageId, name, price }: { pack
       }
 
       form.reset();
-      setPaymentMethod("bkash");
+      setPaymentMethod(defaultMethod);
       setOpen(false);
       toast.success("প্যাকেজের রিকোয়েস্ট জমা হয়েছে। অ্যাডমিন যাচাইয়ের পর স্ট্যাটাস আপডেট হবে।");
       router.refresh();
@@ -110,14 +155,14 @@ export default function PackagePurchaseDialog({ packageId, name, price }: { pack
                 পেমেন্ট পদ্ধতি <span aria-hidden="true" className="text-red-700">*</span>
               </legend>
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                {[...mobilePaymentMethods.options, "cod" as const].map((method) => (
+                {methods.map((method) => (
                   <label key={method} className="block min-w-0 cursor-pointer">
                     <input
                       type="radio"
                       name="paymentMethod"
                       value={method}
                       required
-                      defaultChecked={method === "bkash"}
+                      defaultChecked={method === defaultMethod}
                       onChange={() => setPaymentMethod(method)}
                       className="peer sr-only"
                     />
@@ -132,6 +177,9 @@ export default function PackagePurchaseDialog({ packageId, name, price }: { pack
               </div>
             </fieldset>
 
+            {paymentMethod !== "cod" && selectedNumber && (
+              <PaymentNumberBox key={paymentMethod} label={paymentMethodLabels[paymentMethod]} number={selectedNumber} amount={price} />
+            )}
             {paymentMethod !== "cod" && (
               <div className="grid min-w-0 gap-3 sm:grid-cols-2">
                 <label className="min-w-0 text-sm font-semibold text-slate-900">

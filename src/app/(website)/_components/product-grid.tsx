@@ -21,9 +21,9 @@ const layouts = {
     skeletons: ["flex", "hidden sm:flex", "hidden lg:flex", "hidden lg:flex"],
   },
   overview: {
-    grid: "grid gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4",
-    sizes: "(min-width: 1280px) 25vw, (min-width: 640px) 50vw, 100vw",
-    skeletons: ["flex", "hidden sm:flex", "hidden xl:flex", "hidden xl:flex"],
+    grid: "grid gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3 xl:grid-cols-5",
+    sizes: "(min-width: 1280px) 20vw, (min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw",
+    skeletons: ["flex", "hidden sm:flex", "hidden lg:flex", "hidden xl:flex", "hidden xl:flex"],
   },
   catalog: {
     grid: "grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 xl:gap-5",
@@ -416,7 +416,8 @@ export default function ProductGrid({
   const isOverview = variant === "overview" || variant === "home";
   const allProducts = Array.from(items.values());
   const hasMoreThanFourProducts = allProducts.length > 4 || Boolean(hasNextPage);
-  const products = isOverview ? allProducts.slice(0, 4) : allProducts;
+  // Client: member dashboard shows 5 products; website home shows 4.
+  const products = isOverview ? allProducts.slice(0, variant === "overview" ? 5 : 4) : allProducts;
 
   useEffect(() => {
     if (variant === "home") onMoreThanFourChange?.(hasMoreThanFourProducts);

@@ -1,4 +1,4 @@
-import { Banknote, BriefcaseBusiness, CirclePlay, GitBranch, Inbox, LayoutDashboard, Package, ReceiptText, Settings, Share2, ShoppingBag } from "lucide-react";
+import { Banknote, BriefcaseBusiness, CirclePlay, GitBranch, Inbox, LayoutDashboard, Package, ReceiptText, Repeat2, Settings, Share2, ShieldCheck, ShoppingBag, Trophy } from "lucide-react";
 
 export const settingsHref = "/user-dashboard/settings";
 export const referralHref = "/user-dashboard/referral";
@@ -8,7 +8,18 @@ export const transactionsHref = "/user-dashboard/transactions";
 export const rewardBalanceHref = "/user-dashboard#reward-balance";
 export const tokenBalanceHref = "/user-dashboard#token-balance";
 
-export const dashboardLinks = [
+type DashboardLink = {
+  href: string;
+  label: string;
+  icon: typeof LayoutDashboard;
+  title?: string;
+  description?: string;
+  /** Only members with an active package (client rule). */
+  memberOnly?: boolean;
+  subAdminOnly?: boolean;
+};
+
+export const dashboardLinks: DashboardLink[] = [
   { href: "/user-dashboard", label: "ড্যাশবোর্ড ওভারভিউ", icon: LayoutDashboard },
   {
     href: referralHref,
@@ -24,6 +35,7 @@ export const dashboardLinks = [
   },
   {
     href: "/user-dashboard/works",
+    memberOnly: true,
     label: "কাজ",
     description: "টাস্ক নিন, স্ক্রিনশট জমা দিন। অ্যাডমিন যাচাইয়ের পর রিওয়ার্ড যোগ হবে।",
     icon: BriefcaseBusiness,
@@ -34,6 +46,19 @@ export const dashboardLinks = [
     title: "ট্রেনিং ভিডিও",
     description: "কাজ করার নিয়ম ও গাইড ভিডিওগুলো দেখে নিন।",
     icon: CirclePlay,
+  },
+  {
+    href: "/user-dashboard/reselling",
+    label: "রিসেলিং",
+    description: "প্রোডাক্ট কোড ও স্ক্রিনশট দিয়ে সেল জমা দিন। সেল নিশ্চিত হলে রিসেলিং ইনকাম যোগ হবে।",
+    icon: Repeat2,
+    memberOnly: true,
+  },
+  {
+    href: "/user-dashboard/top-earners",
+    label: "টপ ইনকাম",
+    description: "সবচেয়ে বেশি ইনকাম করা সদস্যদের তালিকা।",
+    icon: Trophy,
   },
   {
     href: "/user-dashboard/packages",
@@ -65,5 +90,17 @@ export const dashboardLinks = [
     description: "অর্ডারের স্ট্যাটাস, ডেলিভারি ও টোকেন ব্যালেন্স দেখুন।",
     icon: Inbox,
   },
+  {
+    href: "/user-dashboard/sub-admin",
+    subAdminOnly: true,
+    label: "সাব-অ্যাডমিন",
+    description: "ডাউনলাইনের পেন্ডিং একাউন্ট এক্টিভ করুন (শুধু সাব-অ্যাডমিন)।",
+    icon: ShieldCheck,
+  },
   { href: settingsHref, label: "সেটিংস", icon: Settings },
 ];
+
+export function visibleDashboardLinks(membership: { isMember: boolean; isSubAdmin: boolean }) {
+  return dashboardLinks.filter((link) =>
+    (!link.memberOnly || membership.isMember) && (!link.subAdminOnly || membership.isSubAdmin));
+}

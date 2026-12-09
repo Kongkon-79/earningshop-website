@@ -158,6 +158,7 @@ function CheckoutForm({ summary, items, total, account, onBack, backLabel = "ক
   const [orderError, setOrderError] = useState("");
   const [uncertainCashOrder, setUncertainCashOrder] = useState(false);
   const [retryTokenOrder, setRetryTokenOrder] = useState(false);
+  const [walletInput, setWalletInput] = useState("");
   const submitting = useRef(false);
   const queryKey = ["checkout-options", account?.id ?? "guest"];
   const { data: options, error: optionsError, isFetching, refetch } = useQuery({
@@ -175,10 +176,19 @@ function CheckoutForm({ summary, items, total, account, onBack, backLabel = "ক
   const tokenCost = items.reduce((sum, item) => sum + (item.tokenPrice ?? Number.NaN) * item.quantity, 0);
   const tokenEligible = Number.isSafeInteger(tokenCost) && tokenCost > 0;
   const tokenAvailable = options?.tokenBalance != null && options.tokenBalance >= tokenCost;
-  const rewards = items.reduce((sum, item) => sum + item.rewardTokens * item.quantity, 0);
   const charges = options?.deliveryCharges;
   const deliveryCharge = !usesTokens && zone ? charges?.[zone] : undefined;
-  const payable = deliveryCharge === undefined ? undefined : Math.round((total + deliveryCharge) * 100) / 100;
+  const grossPayable = deliveryCharge === undefined ? undefined : Math.round((total + deliveryCharge) * 100) / 100;
+  // Wallet / token money applied to this order (client: service charge is deducted).
+  const walletBalance = options?.walletBalance ?? null;
+  const walletRate = options?.serviceChargeRate ?? 7;
+  const walletCanUse = Boolean(account && !usesTokens && walletBalance && walletBalance > 0 && walletRate < 100);
+  const walletRequested = walletCanUse && /^\d+(\.\d{1,2})?$/.test(walletInput.trim()) ? Number(walletInput) : 0;
+  const walletError = walletRequested > (walletBalance ?? 0) ? "টোকেন ব্যালেন্সের চেয়ে বেশি দেওয়া যাবে না।" : "";
+  const walletUsed = walletError ? 0 : walletRequested;
+  const walletCreditRaw = Math.round(walletUsed * (100 - walletRate)) / 100;
+  const walletCredit = grossPayable === undefined ? walletCreditRaw : Math.min(walletCreditRaw, grossPayable);
+  const payable = grossPayable === undefined ? undefined : Math.round((grossPayable - walletCredit) * 100) / 100;
   const selectedPayment = options?.paymentMethods.find(({ method }) => method === paymentMethod);
   const destination = selectedPayment?.number;
   const cashUnavailable = !charges
@@ -199,6 +209,7 @@ function CheckoutForm({ summary, items, total, account, onBack, backLabel = "ক
   }
 
   async function submit(fields: DeliveryFields) {
+    if (walletError) return;
     if (submitting.current || !canSubmit || !items.length || optionsError || (!usesTokens && !fields.deliveryZone)) return;
     submitting.current = true;
     onBusyChange(true);
@@ -218,6 +229,7 @@ function CheckoutForm({ summary, items, total, account, onBack, backLabel = "ক
         deliveryAddress: fields.address.trim(),
         paymentMethod,
         ...(fields.deliveryZone && !usesTokens ? { deliveryZone: fields.deliveryZone } : {}),
+        ...(walletUsed > 0 && !usesTokens ? { walletAmount: walletUsed } : {}),
         ...(mobile ? {
           senderPhone: normalizeCheckoutPhone(fields.senderPhone),
           transactionId: fields.transactionId.trim(),
@@ -404,7 +416,27 @@ function CheckoutForm({ summary, items, total, account, onBack, backLabel = "ক
 
       <footer className="shrink-0 space-y-2 border-t border-slate-200 bg-white px-4 py-3 sm:px-6">
         {deliveryCharge !== undefined && <p className="flex justify-between gap-2 text-sm text-slate-700"><span>ডেলিভারি চার্জ</span><span>{formatProductPrice(deliveryCharge)}</span></p>}
-        {account && !usesTokens && rewards > 0 && <p className="text-sm text-teal-800">ডেলিভারির পর রিওয়ার্ড {formatTokens(rewards)}</p>}
+        {walletCanUse && (
+          <div className="space-y-1 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-950">
+            <label className="flex flex-wrap items-center justify-between gap-2 font-semibold">
+              <span>টোকেন ব্যালেন্স ব্যবহার (উপলব্ধ {formatProductPrice(walletBalance ?? 0)})</span>
+              <input
+                type="text"
+                inputMode="decimal"
+                dir="ltr"
+                placeholder="0"
+                value={walletInput}
+                onChange={(event) => setWalletInput(event.currentTarget.value)}
+                className="w-28 rounded-lg border border-emerald-300 bg-white px-2 py-1 text-right font-normal"
+              />
+            </label>
+            {walletUsed > 0 && (
+              <p>সার্ভিস চার্জ {walletRate}% কেটে অর্ডারে ছাড় {formatProductPrice(walletCredit)}{payable === 0 ? " · পুরো বিল টোকেন থেকে, ক্যাশ অন ডেলিভারি বেছে নিন" : ""}</p>
+            )}
+            {walletError && <p role="alert" className="text-red-700">{walletError}</p>}
+          </div>
+        )}
+        {account && !usesTokens && options?.purchaseRewardRate ? <p className="text-sm text-teal-800">স্থায়ী সদস্যরা ডেলিভারির পর {options.purchaseRewardRate}% শপিং টোকেন পাবেন।</p> : null}
         {orderError && (
           <div role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">
             <p>{orderError}</p>
@@ -413,7 +445,7 @@ function CheckoutForm({ summary, items, total, account, onBack, backLabel = "ক
         )}
         <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-2">
           <button type="button" className={backClass} disabled={isSubmitting} onClick={onBack}>{backLabel}</button>
-          <button type="submit" className={submitClass} disabled={isSubmitting || uncertainCashOrder || !canSubmit || Boolean(optionsError) || !items.length}>
+          <button type="submit" className={submitClass} disabled={isSubmitting || uncertainCashOrder || Boolean(walletError) || !canSubmit || Boolean(optionsError) || !items.length}>
             {isSubmitting ? "অর্ডার জমা হচ্ছে…" : "অর্ডার নিশ্চিত করুন" + (paymentLabel ? " · " + paymentLabel : "")}
           </button>
         </div>

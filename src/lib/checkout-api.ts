@@ -30,6 +30,9 @@ export async function submitCheckout(request: Request, account?: { email: string
 
     if (order.status === 401) return orderFailure(orderSignInMessage, 401);
     if (order.status === 403) return orderFailure("এই অ্যাকাউন্ট থেকে অর্ডার করা যাচ্ছে না।", 403);
+    if (order.status === 409 && input.data.walletAmount) {
+      return orderFailure("পর্যাপ্ত টোকেন ব্যালেন্স নেই অথবা ট্রানজ্যাকশন আইডি আগেই ব্যবহার হয়েছে।", 409);
+    }
     if (order.status === 409) {
       return orderFailure(
         input.data.paymentMethod === "token"

@@ -7,6 +7,7 @@ import { CartButton } from "@/app/(website)/_components/cart";
 import ProfileAvatar from "@/components/ui/profile-avatar";
 import { createAuthOptions } from "@/lib/auth";
 import { getDashboardProfile, getDashboardUser } from "@/lib/dashboard-auth";
+import { getDashboardMembership } from "@/lib/membership";
 import DashboardShell from "./_components/dashboard-shell";
 import DashboardTokenBalance from "./_components/dashboard-token-balance";
 
@@ -49,10 +50,12 @@ export default async function UserDashboardLayout({ children }: { children: Reac
   }
 
   const user = await getDashboardUser();
+  const membership = await getDashboardMembership();
 
   return (
     <DashboardShell
       fullName={user.fullName}
+      membership={membership}
       balanceAmount={<DashboardTokenBalance />}
       profileAvatar={
         <Suspense fallback={<ProfileAvatar className="size-9 sm:size-10" />}>

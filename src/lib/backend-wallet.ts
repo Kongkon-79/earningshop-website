@@ -1,13 +1,23 @@
 import { z } from "zod";
 import { backendApiUrl } from "./backend-url";
-import { mobilePaymentMethods } from "./checkout";
-import type { WithdrawalInput } from "./withdrawals";
+import { withdrawalMethods, type WithdrawalInput } from "./withdrawals";
 
 const objectId = z.string().regex(/^[0-9a-f]{24}$/i);
 const walletBalance = z.object({
   success: z.literal(true),
   data: z.object({
     balance: z.number(),
+    tokenBalance: z.number().optional(),
+    mainBalance: z.number().optional(),
+    totalIncome: z.number().optional(),
+    referralIncome: z.number().optional(),
+    generationIncome: z.number().optional(),
+    resellingIncome: z.number().optional(),
+    purchaseReward: z.number().optional(),
+    workIncome: z.number().optional(),
+    otherIncome: z.number().optional(),
+    subAdminIncome: z.number().optional(),
+    orderWalletUsed: z.number().optional(),
     taskRewards: z.number().optional(),
     generationCommission: z.number().optional(),
     referralBonus: z.number().optional(),
@@ -29,7 +39,8 @@ const withdrawal = z.object({
   serviceCharge: z.number().nonnegative().nullish(),
   netAmount: z.number().nonnegative().nullish(),
   phoneNumber: z.string(),
-  paymentMethod: mobilePaymentMethods,
+  paymentMethod: withdrawalMethods,
+  source: z.enum(["main", "token"]).nullish(),
   status: z.enum(["pending", "paid", "rejected"]),
   paymentReference: z.string().nullish(),
   note: z.string().nullish(),
@@ -52,10 +63,14 @@ const submittedWithdrawal = z.object({
 const transaction = z.object({
   _id: objectId,
   amount: z.number(),
-  type: z.enum(["task_reward", "generation_commission", "withdrawal", "adjustment"]),
+  type: z.enum([
+    "task_reward", "generation_commission", "withdrawal", "adjustment",
+    "referral_income", "subadmin_income", "reselling_income", "purchase_reward", "order_payment", "order_refund",
+  ]),
   status: z.enum(["pending", "paid", "rejected"]).nullish(),
   level: z.number().int().nullish(),
   adjustmentType: z.enum(["credit", "debit"]).nullish(),
+  source: z.enum(["main", "token"]).nullish(),
   serviceCharge: z.number().nullish(),
   netAmount: z.number().nullish(),
   note: z.string().nullish(),
@@ -119,4 +134,56 @@ export function getMyWithdrawals(accessToken: string, page: number) {
 
 export function requestWithdrawal(accessToken: string, input: WithdrawalInput) {
   return walletRequest(accessToken, "/wallet/withdrawals", submittedWithdrawal, { withdrawal: input });
+}
+
+// ---------- Public settings (service charge, reward %, notice board) ----------
+const publicSettings = z.object({
+  success: z.literal(true),
+  data: z.object({
+    serviceChargeRate: z.number(),
+    tokenWithdrawChargeRate: z.number().optional(),
+    purchaseRewardRate: z.number(),
+    minWithdrawal: z.number(),
+    notice: z.object({ title: z.string(), text: z.string() }).nullable(),
+  }),
+});
+export type PublicSettings = z.infer<typeof publicSettings>["data"];
+
+export async function getPublicSettings(): Promise<PublicSettings | null> {
+  try {
+    const response = await fetch(backendApiUrl("/settings/public"), { cache: "no-store", signal: AbortSignal.timeout(5000) });
+    if (!response.ok) return null;
+    return publicSettings.safeParse(await response.json()).data?.data ?? null;
+  } catch {
+    return null;
+  }
+}
+
+// ---------- Top earners leaderboard ----------
+const topEarners = z.object({
+  success: z.literal(true),
+  data: z.object({
+    period: z.enum(["all", "month"]),
+    data: z.array(z.object({
+      rank: z.number(),
+      userId: z.string(),
+      fullName: z.string(),
+      profilePicture: z.string().nullish(),
+      totalIncome: z.number(),
+      workIncome: z.number(),
+      resellingIncome: z.number(),
+    })),
+  }),
+});
+export type TopEarner = z.infer<typeof topEarners>["data"]["data"][number];
+
+export async function getTopEarners(limit = 10, period: "all" | "month" = "all"): Promise<TopEarner[] | null> {
+  try {
+    const query = new URLSearchParams({ limit: String(limit), period });
+    const response = await fetch(backendApiUrl("/wallet/top-earners", query), { cache: "no-store", signal: AbortSignal.timeout(6000) });
+    if (!response.ok) return null;
+    return topEarners.safeParse(await response.json()).data?.data.data ?? null;
+  } catch {
+    return null;
+  }
 }

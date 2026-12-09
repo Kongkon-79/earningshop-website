@@ -67,6 +67,8 @@ export const checkoutInput = z.strictObject({
   senderPhone: z.string().transform(normalizeCheckoutPhone).optional(),
   transactionId: z.string().trim().transform((value) => value.toUpperCase()).optional(),
   checkoutId: z.uuidv4().optional(),
+  /** Wallet/token money applied to the order (service charge is deducted from it). */
+  walletAmount: z.number().min(0).max(10_000_000).multipleOf(0.01).optional(),
 }).refine((input) => {
   if (new Set(input.items.map(({ productId }) => productId.toLowerCase())).size !== input.items.length) return false;
   return input.paymentMethod === "token" ? Boolean(input.checkoutId) : Boolean(input.deliveryZone);
@@ -95,6 +97,9 @@ export const checkoutOptions = z.object({
   deliveryCharges: deliveryCharges.nullable(),
   paymentMethods,
   tokenBalance: tokenBalance.shape.tokenBalance.nullable(),
+  walletBalance: z.number().nullable().optional(),
+  serviceChargeRate: z.number().nullable().optional(),
+  purchaseRewardRate: z.number().nullable().optional(),
 });
 
 export const checkoutReceipt = z.object({
