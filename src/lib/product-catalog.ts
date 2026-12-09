@@ -2,6 +2,8 @@ export type StorefrontProduct = {
   id: string;
   name: string;
   category: string;
+  /** Admin-set product code (used for reselling); empty if none. */
+  productCode: string;
   price: number;
   originalPrice: number | null;
   tokenPrice: number | null;

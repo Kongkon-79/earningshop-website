@@ -250,6 +250,11 @@ function ProductDetails({ item, children, requireAccount }: { item: StorefrontPr
             ) : product ? (
               <>
                 <ProductGallery name={product.name} images={product.images} />
+                {product.productCode && (
+                  <p className="text-sm text-slate-700">
+                    প্রোডাক্ট কোড: <bdi dir="ltr" className="select-all font-bold text-slate-900">{product.productCode}</bdi>
+                  </p>
+                )}
                 <div className="rounded-xl border border-teal-100 bg-teal-50/50 px-3.5 py-3">
                   <ProductPrice item={product} />
                   <ProductTokens item={product} />
@@ -289,7 +294,14 @@ function ProductCard({ item, variant, delay, requireAccount }: { item: Storefron
         />
       </div>
       <div className="flex flex-1 flex-col p-4 sm:p-5">
-        {item.category && <p className="text-sm font-semibold text-teal-800 [overflow-wrap:anywhere]">{item.category}</p>}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          {item.category ? <p className="text-sm font-semibold text-teal-800 [overflow-wrap:anywhere]">{item.category}</p> : <span />}
+          {item.productCode && (
+            <span className="rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-xs font-semibold text-slate-700">
+              কোড: <bdi dir="ltr" className="select-all">{item.productCode}</bdi>
+            </span>
+          )}
+        </div>
         <Title className="mt-1 min-w-0 text-lg font-bold leading-snug [overflow-wrap:anywhere]">{item.name}</Title>
         <div className="mt-auto pt-3.5">
           <div className="border-t border-slate-100 pt-3">

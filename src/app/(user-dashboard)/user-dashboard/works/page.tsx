@@ -10,7 +10,7 @@ function readPage(value: PageParam) {
 
 export default async function WorksPage({ searchParams }: { searchParams?: { tasksPage?: PageParam; submissionsPage?: PageParam; submissionStatus?: PageParam } }) {
   const { isMember } = await getDashboardMembership();
-  if (!isMember) return <MemberLock feature="কাজ" />;
+  if (!isMember) return <MemberLock feature="টাস্ক" />;
 
   const status = searchParams?.submissionStatus;
   const submissionFilter = status === "pending" || status === "approved" || status === "rejected" ? status : "all";
@@ -20,6 +20,7 @@ export default async function WorksPage({ searchParams }: { searchParams?: { tas
       tasksPage={readPage(searchParams?.tasksPage)}
       submissionsPage={readPage(searchParams?.submissionsPage)}
       submissionFilter={submissionFilter}
+      kind="task"
     />
   );
 }

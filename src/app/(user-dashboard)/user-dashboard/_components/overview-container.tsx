@@ -1,12 +1,13 @@
 import {
   ArrowRight, Banknote, BriefcaseBusiness, CircleCheck, CirclePlay, Coins, GitBranch, Inbox, Megaphone,
-  Repeat2, Share2, ShoppingBag, UsersRound, Wallet,
+  Repeat2, Share2, ShieldCheck, ShoppingBag, UsersRound, Wallet,
 } from "lucide-react";
 import Link from "next/link";
 import ProductGrid from "@/app/(website)/_components/product-grid";
 import { getDashboardUser } from "@/lib/dashboard-auth";
 import { getDashboardOverview } from "@/lib/dashboard-overview";
 import { getDashboardMembership } from "@/lib/membership";
+import { getSubAdminSummary } from "@/lib/backend-reselling";
 import TransactionRows from "../transactions/_components/transaction-rows";
 import { generationHref, referralHref, transactionsHref, withdrawHref } from "./dashboard-links";
 import DashboardListState from "./dashboard-list-state";
@@ -26,14 +27,16 @@ export default async function OverviewContainer() {
     balance, totalEarnings, taskRewards, referralBonus, adjustmentCredits, adjustmentDebits, directReferrals, pending, approved,
     recentTransactions, incomes, settings, topEarners, banners, tokenBalance,
   } = await getDashboardOverview(user.accessToken);
-  const { isMember } = await getDashboardMembership();
+  const { isMember, isSubAdmin } = await getDashboardMembership();
+  const subAdmin = isSubAdmin ? await getSubAdminSummary(user.accessToken) : null;
   const incomeBoxes = [
     { title: "রেফার ইনকাম", value: incomes?.referral, icon: Share2 },
     { title: "জেনারেশন ইনকাম", value: incomes?.generation, icon: GitBranch },
     { title: "রিসেলিং ইনকাম", value: incomes?.reselling, icon: Repeat2 },
     // Client: token & tasks are only for package members.
-    ...(isMember ? [{ title: "শপিং টোকেন", value: incomes?.purchase, icon: ShoppingBag, hint: settings ? `প্রতি ক্রয়ে ${numberFormat.format(settings.purchaseRewardRate)}%` : undefined }] : []),
-    { title: "কাজ ও অন্যান্য ইনকাম", value: incomes?.other, icon: Coins },
+    ...(isMember ? [{ title: "টাস্ক ইনকাম", value: incomes?.task, icon: BriefcaseBusiness }] : []),
+    ...(isMember ? [{ title: "শপিং ইনকাম", value: incomes?.purchase, icon: ShoppingBag, hint: settings ? `প্রতি ক্রয়ে ${numberFormat.format(settings.purchaseRewardRate)}%` : undefined }] : []),
+    { title: "অন্যান্য ইনকাম", value: incomes?.other, icon: Coins, hint: "সাব-অ্যাডমিন বোনাস, অন্যান্য কাজ ইত্যাদি" },
   ];
   const statsAll = [
     {
@@ -110,6 +113,23 @@ export default async function OverviewContainer() {
         </div>
       </section>
 
+      {isSubAdmin && (
+        <Link
+          href="/user-dashboard/sub-admin"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-gradient-to-br from-indigo-900 to-indigo-700 p-4 text-white hover:from-indigo-800 sm:p-5"
+        >
+          <span className="flex min-w-0 items-center gap-3">
+            <span className="grid size-10 shrink-0 place-items-center rounded-full bg-white/15"><ShieldCheck aria-hidden="true" className="size-5" /></span>
+            <span className="min-w-0">
+              <span className="block text-sm text-indigo-100">আপনি সাব-অ্যাডমিন · সাব-অ্যাডমিন ইনকাম</span>
+              <span className="block text-2xl font-bold tabular-nums">{formatAmount(subAdmin?.totalEarned, "৳")}</span>
+              <span className="block text-xs text-indigo-100">{subAdmin ? `${numberFormat.format(subAdmin.activatedCount)}টি একাউন্ট এক্টিভ থেকে` : "তথ্য পাওয়া যায়নি"}</span>
+            </span>
+          </span>
+          <span className="inline-flex items-center gap-1 text-sm font-semibold">সাব-অ্যাডমিন প্যানেল <ArrowRight aria-hidden="true" className="size-4" /></span>
+        </Link>
+      )}
+
       <section aria-labelledby="income-title" className="space-y-3">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 id="income-title" className="text-xl font-bold text-slate-900 sm:text-2xl">আমার ইনকাম</h2>
@@ -118,7 +138,7 @@ export default async function OverviewContainer() {
             {settings && <> · উইথড্র/টোকেন ব্যবহারে সার্ভিস চার্জ {numberFormat.format(settings.serviceChargeRate)}%</>}
           </p>
         </div>
-        <dl className={`grid grid-cols-2 gap-2.5 sm:gap-4 ${isMember ? "lg:grid-cols-5" : "lg:grid-cols-4"}`}>
+        <dl className="grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-3">
           {incomeBoxes.map(({ title, value, icon: Icon, hint }) => (
             <div key={title} className="min-w-0 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm sm:p-4">
               <dt className="flex min-h-9 items-center justify-between gap-1.5 text-xs font-medium text-slate-700 sm:text-sm">
