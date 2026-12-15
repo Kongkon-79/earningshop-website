@@ -13,10 +13,16 @@ export async function POST(request: Request) {
   }
 
   try {
-    const referralCode = new URL(request.url).searchParams.get("ref") ?? undefined;
+    const referralCode = new URL(request.url).searchParams.get("ref")?.trim() || undefined;
     const account = await registerWithBackend(registration.data, referralCode);
     return NextResponse.json({ success: true, data: account }, { status: 201 });
   } catch (error) {
+    if (error instanceof BackendAuthError && /invalid referral code/i.test(error.message)) {
+      return NextResponse.json(
+        { success: false, message: "রেফার কোডটি সঠিক নয়। কোডটি যাচাই করুন অথবা খালি রাখুন।" },
+        { status: 400 },
+      );
+    }
     if (error instanceof BackendAuthError && error.status >= 400 && error.status < 500) {
       return NextResponse.json({ success: false, message: error.message }, { status: error.status });
     }

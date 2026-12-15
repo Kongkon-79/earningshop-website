@@ -80,8 +80,11 @@ export async function uploadTaskProof(request: Request, id: string, action: "sub
   const proof = new FormData();
   proof.append("image", image);
   const walletAddress = formData.get("walletAddress");
+  // The member's profile link (kept in the walletAddress field).
   if (typeof walletAddress === "string" && walletAddress.trim()) {
     proof.append("walletAddress", walletAddress.trim().slice(0, 200));
+  } else if (!resubmitting) {
+    return failure("প্রোফাইল লিংক দিন।", 400);
   }
 
   try {
@@ -99,6 +102,10 @@ export async function uploadTaskProof(request: Request, id: string, action: "sub
       return failure(resubmitting ? "এই জমাটি এখন আবার পাঠানো যাচ্ছে না।" : "কাজটি পাওয়া যায়নি।", 404);
     }
     if (response.status === 409) {
+      const result: { message?: unknown } | null = await response.clone().json().catch(() => null);
+      if (typeof result?.message === "string" && /full|no longer open/i.test(result.message)) {
+        return failure("দুঃখিত, এই কাজের সব জায়গা পূর্ণ হয়ে গেছে।", 409);
+      }
       return failure(resubmitting ? "জমার স্ট্যাটাস বদলেছে। তালিকাটি দেখুন।" : "এই কাজটি আগেই জমা দিয়েছেন।", 409);
     }
     if (response.status === 400) return failure("স্ক্রিনশট বা কাজের তথ্য যাচাই করুন।", 400);

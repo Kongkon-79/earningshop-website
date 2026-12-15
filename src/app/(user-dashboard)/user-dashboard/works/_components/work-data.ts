@@ -10,6 +10,8 @@ export type Work = {
   deadlineAt?: string;
   image?: string;
   walletNumber?: string;
+  /** Slots left when the task has a limit; undefined = no limit. */
+  slotsLeft?: number;
   url?: string;
   videoUrl?: string;
 };
@@ -38,9 +40,11 @@ const taskRecord = z.object({
   deadlineAt: z.string().nullish(),
   image: z.string().nullish(),
   walletNumber: z.string().nullish(),
+  quantity: z.number().nullish(),
+  usedSlots: z.number().nullish(),
   url: z.string().nullish(),
   videoUrl: z.string().nullish(),
-}).transform(({ _id, description, instructions, deadlineAt, image, walletNumber, url, videoUrl, ...task }): Work => ({
+}).transform(({ _id, description, instructions, deadlineAt, image, walletNumber, quantity, usedSlots, url, videoUrl, ...task }): Work => ({
   ...task,
   id: _id,
   description: description?.trim() ?? "",
@@ -48,6 +52,7 @@ const taskRecord = z.object({
   deadlineAt: deadlineAt && Number.isFinite(Date.parse(deadlineAt)) ? deadlineAt : undefined,
   image: webUrl.safeParse(image).data,
   walletNumber: walletNumber?.trim() || undefined,
+  slotsLeft: quantity && quantity > 0 ? Math.max(0, quantity - (usedSlots ?? 0)) : undefined,
   url: webUrl.safeParse(url).data,
   videoUrl: webUrl.safeParse(videoUrl).data,
 }));

@@ -44,6 +44,9 @@ export default function WorkCard({ work }: { work: Work }) {
             {formatWorkReward(work.reward)}
           </span>
         </div>
+        {work.slotsLeft !== undefined && (
+          <p className="mt-1.5 text-xs font-semibold text-amber-800">বাকি আছে {new Intl.NumberFormat("bn-BD").format(work.slotsLeft)} জনের জায়গা</p>
+        )}
         {work.description && (
           <p className="mt-1.5 line-clamp-3 text-sm leading-relaxed text-slate-600 [overflow-wrap:anywhere]">{work.description}</p>
         )}

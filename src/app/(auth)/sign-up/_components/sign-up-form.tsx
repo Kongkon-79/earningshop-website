@@ -4,7 +4,7 @@ import AuthFormMotion from "../../auth-form-motion";
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
-import type { z } from "zod";
+import { z } from "zod";
 import { registrationSchema, type RegistrationPayload } from "@/lib/registration";
 import { Button } from "@/components/ui/button";
 import {
@@ -16,7 +16,7 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { CircleCheck, Mail, Phone, UserRound } from "lucide-react";
+import { CircleCheck, Gift, Mail, Phone, UserRound } from "lucide-react";
 import { AuthFormHeader, AuthPasswordInput, authButtonClass, authIconClass, authInputClass } from "../../auth-form-ui";
 import { useState } from "react";
 import Link from "next/link";
@@ -34,7 +34,11 @@ import {
 const linkStyle = "rounded-sm font-semibold text-teal-800 hover:underline focus-visible:outline-teal-700";
 
 const formSchema = registrationSchema
-  .extend({ confirmPassword: registrationSchema.shape.password })
+  .extend({
+    confirmPassword: registrationSchema.shape.password,
+    // Optional; the person who referred gets the referral income.
+    referralCode: z.string().trim().max(40, "সঠিক রেফার কোড দিন।"),
+  })
   .refine((values) => values.password === values.confirmPassword, {
     path: ["confirmPassword"],
     message: "দুইটি পাসওয়ার্ড মিলছে না।",
@@ -53,13 +57,14 @@ const SignupForm = ({ referralCode }: { referralCode?: string }) => {
       password: "",
       phoneNumber: "",
       confirmPassword: "",
+      referralCode: referralCode?.trim().toUpperCase() ?? "",
     },
   });
 
   const { mutate, isPending } = useMutation({
     mutationKey: ["sign-up"],
-    mutationFn: async (values: RegistrationPayload) => {
-      const query = referralCode !== undefined ? `?${new URLSearchParams({ ref: referralCode })}` : "";
+    mutationFn: async ({ values, ref }: { values: RegistrationPayload; ref: string }) => {
+      const query = ref ? `?${new URLSearchParams({ ref })}` : "";
       const response = await fetch(`/api/auth/register${query}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -79,8 +84,11 @@ const SignupForm = ({ referralCode }: { referralCode?: string }) => {
     onError: (error) => toast.error(error.message),
   });
 
-  function onSubmit({ fullName, email, phoneNumber, password }: z.infer<typeof formSchema>) {
-    mutate({ fullName, email, password, ...(phoneNumber ? { phoneNumber } : {}) });
+  function onSubmit({ fullName, email, phoneNumber, password, referralCode: ref }: z.infer<typeof formSchema>) {
+    mutate({
+      values: { fullName, email, password, ...(phoneNumber ? { phoneNumber } : {}) },
+      ref: ref.trim().toUpperCase(),
+    });
   }
 
   function openLogin() {
@@ -163,6 +171,25 @@ const SignupForm = ({ referralCode }: { referralCode?: string }) => {
                       <Input {...field} type="email" autoComplete="email" placeholder="you@example.com" className={`${authInputClass} pl-9`} />
                     </FormControl>
                   </div>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="referralCode"
+              render={({ field }) => (
+                <FormItem className="min-w-0 space-y-1 [@container(min-width:24rem)]:col-span-2">
+                  <FormLabel>রেফার কোড (ঐচ্ছিক)</FormLabel>
+                  <div className="relative">
+                    <Gift aria-hidden="true" className={authIconClass} />
+                    <FormControl>
+                      <Input {...field} autoComplete="off" autoCapitalize="characters" spellCheck={false} dir="ltr" placeholder="RH-XXXXXXXXXXXX" className={`${authInputClass} pl-9 uppercase`} />
+                    </FormControl>
+                  </div>
+                  <p className="text-xs leading-snug text-slate-600">
+                    {referralCode ? "রেফার লিংক থেকে কোডটি বসানো হয়েছে।" : "কেউ রেফার করে থাকলে তার কোড দিন, না থাকলে খালি রাখুন।"}
+                  </p>
                   <FormMessage />
                 </FormItem>
               )}

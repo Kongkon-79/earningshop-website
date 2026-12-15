@@ -69,18 +69,21 @@ export default function WorkProofForm({ id, resubmitting = false, onBusyChange, 
 
   return (
     <form onSubmit={submitProof} aria-busy={busy} className="space-y-3 border-t border-slate-200 pt-4">
+      {!resubmitting && (
       <label className="block text-sm font-semibold text-slate-900">
-        ওয়ালেট অ্যাড্রেস / অ্যাকাউন্ট (ঐচ্ছিক)
+        প্রোফাইল লিংক
         <input
           type="text"
           name="walletAddress"
           maxLength={200}
           disabled={busy}
           dir="ltr"
-          placeholder="কাজে ব্যবহৃত ওয়ালেট / আইডি"
+          required
+          placeholder="যে প্রোফাইল দিয়ে কাজ করেছেন তার লিংক"
           className="mt-2 block min-h-11 w-full min-w-0 rounded-xl border border-slate-200 bg-white px-3 text-sm"
         />
       </label>
+      )}
       <label className="block text-sm font-semibold text-slate-900">
         স্ক্রিনশট আপলোড করুন
         <input
