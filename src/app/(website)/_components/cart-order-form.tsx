@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, Coins, Copy, MapPin, Truck, Wallet } from "lucide-react";
@@ -14,7 +14,7 @@ import {
   checkoutEmail, checkoutOptions, checkoutReceipt, deliveryZones, isCheckoutPhone, isMobilePaymentMethod,
   isPaymentSender, normalizeCheckoutPhone, paymentMethodLabels, type CheckoutInput, type CheckoutReceipt,
 } from "@/lib/checkout";
-import { formatProductPrice, formatTokens } from "@/lib/product-catalog";
+import { formatProductPrice } from "@/lib/product-catalog";
 import { getTokenCheckoutAttempt } from "@/lib/token-checkout-attempt";
 
 type DeliveryFields = {
@@ -173,32 +173,37 @@ function CheckoutForm({ summary, items, total, account, onBack, backLabel = "ক
   const zone = watch("deliveryZone");
   const usesTokens = paymentMethod === "token";
   const mobile = isMobilePaymentMethod(paymentMethod);
-  const tokenCost = items.reduce((sum, item) => sum + (item.tokenPrice ?? Number.NaN) * item.quantity, 0);
-  const tokenEligible = Number.isSafeInteger(tokenCost) && tokenCost > 0;
-  const tokenAvailable = options?.tokenBalance != null && options.tokenBalance >= tokenCost;
   const charges = options?.deliveryCharges;
-  const deliveryCharge = !usesTokens && zone ? charges?.[zone] : undefined;
+  const deliveryCharge = zone ? charges?.[zone] : undefined;
   const grossPayable = deliveryCharge === undefined ? undefined : Math.round((total + deliveryCharge) * 100) / 100;
-  // Wallet / token money applied to this order (client: service charge is deducted).
-  const walletBalance = options?.walletBalance ?? null;
+  // Wallet / token money applied to this order (only visible & usable for permanent members).
+  const isMember = Boolean(options?.isMember);
+  const walletBalance = isMember ? (options?.walletBalance ?? options?.tokenBalance ?? null) : null;
   const walletRate = options?.serviceChargeRate ?? 7;
-  const walletCanUse = Boolean(account && !usesTokens && walletBalance && walletBalance > 0 && walletRate < 100);
+  const requiredToken =
+    grossPayable !== undefined && walletRate < 100
+      ? Math.round(((grossPayable * 100) / (100 - walletRate)) * 100) / 100
+      : null;
+  const tokenAvailable = isMember && walletBalance != null && requiredToken != null && walletBalance >= requiredToken;
+  const walletCanUse = Boolean(account && isMember && !usesTokens && walletBalance && walletBalance > 0 && walletRate < 100);
   const walletRequested = walletCanUse && /^\d+(\.\d{1,2})?$/.test(walletInput.trim()) ? Number(walletInput) : 0;
-  const walletError = walletRequested > (walletBalance ?? 0) ? "টোকেন ব্যালেন্সের চেয়ে বেশি দেওয়া যাবে না।" : "";
+  const walletError = walletRequested > (walletBalance ?? 0) ? "শপিং টোকেন ব্যালেন্সের চেয়ে বেশি দেওয়া যাবে না।" : "";
   const walletUsed = walletError ? 0 : walletRequested;
   const walletCreditRaw = Math.round(walletUsed * (100 - walletRate)) / 100;
   const walletCredit = grossPayable === undefined ? walletCreditRaw : Math.min(walletCreditRaw, grossPayable);
   const payable = grossPayable === undefined ? undefined : Math.round((grossPayable - walletCredit) * 100) / 100;
+  const fixedItemReward = Math.round(items.reduce((sum, item) => sum + (item.rewardTokens > 0 ? item.rewardTokens * item.quantity : 0), 0) * 100) / 100;
+  const hasAnyItemWithoutFixedReward = items.some((item) => !(item.rewardTokens > 0));
   const selectedPayment = options?.paymentMethods.find(({ method }) => method === paymentMethod);
   const destination = selectedPayment?.number;
   const cashUnavailable = !charges
     ? "ডেলিভারি চার্জ এখন পাওয়া যাচ্ছে না। চার্জ পাওয়া গেলে অর্ডার জমা দিতে পারবেন।"
     : options && !options.paymentMethods.length ? "পেমেন্ট পদ্ধতি এখন পাওয়া যাচ্ছে না।" : null;
   const paymentChoices: CheckoutInput["paymentMethod"][] = options?.paymentMethods.map(({ method }) => method) ?? [];
-  if (account) paymentChoices.push("token");
+  if (account && isMember) paymentChoices.push("token");
 
   const canSubmit = usesTokens
-    ? Boolean(account && tokenEligible && (options?.tokenBalance != null || retryTokenOrder))
+    ? Boolean(account && isMember && charges && zone && walletRate < 100 && (tokenAvailable || retryTokenOrder))
     : Boolean(selectedPayment && charges && !uncertainCashOrder);
 
   function changePayment(method: CheckoutInput["paymentMethod"]) {
@@ -210,7 +215,7 @@ function CheckoutForm({ summary, items, total, account, onBack, backLabel = "ক
 
   async function submit(fields: DeliveryFields) {
     if (walletError) return;
-    if (submitting.current || !canSubmit || !items.length || optionsError || (!usesTokens && !fields.deliveryZone)) return;
+    if (submitting.current || !canSubmit || !items.length || optionsError || !fields.deliveryZone) return;
     submitting.current = true;
     onBusyChange(true);
     setOrderError("");
@@ -227,8 +232,8 @@ function CheckoutForm({ summary, items, total, account, onBack, backLabel = "ক
         email: fields.email.trim(),
         phoneNumber: normalizeCheckoutPhone(fields.phone),
         deliveryAddress: fields.address.trim(),
+        deliveryZone: fields.deliveryZone,
         paymentMethod,
-        ...(fields.deliveryZone && !usesTokens ? { deliveryZone: fields.deliveryZone } : {}),
         ...(walletUsed > 0 && !usesTokens ? { walletAmount: walletUsed } : {}),
         ...(mobile ? {
           senderPhone: normalizeCheckoutPhone(fields.senderPhone),
@@ -238,7 +243,7 @@ function CheckoutForm({ summary, items, total, account, onBack, backLabel = "ক
       const attempt = usesTokens && account ? await getTokenCheckoutAttempt(account.id, order) : null;
       if (attempt && !attempt.isRetry && !tokenAvailable) {
         attempt.finish();
-        setOrderError("অর্ডারের জন্য পর্যাপ্ত টোকেন নেই।");
+        setOrderError("অর্ডারের জন্য পর্যাপ্ত টোকেন ব্যালেন্স নেই।");
         return;
       }
       requestStarted = true;
@@ -280,14 +285,20 @@ function CheckoutForm({ summary, items, total, account, onBack, backLabel = "ক
   const zoneId = id + "-zone";
   const senderId = id + "-sender";
   const transactionId = id + "-transaction";
-  const paymentLabel = usesTokens && tokenEligible ? formatTokens(tokenCost) : payable === undefined ? "" : formatProductPrice(payable);
+  const paymentLabel = usesTokens
+    ? requiredToken !== null
+      ? formatProductPrice(requiredToken)
+      : ""
+    : payable === undefined
+      ? ""
+      : formatProductPrice(payable);
 
   return (
     <form className="flex min-h-0 flex-col" aria-busy={isSubmitting} noValidate onSubmit={handleSubmit(submit)}>
       <div className="min-h-0 space-y-5 overflow-y-auto overscroll-contain px-4 py-4 sm:px-6">
         {summary}
         {!account && (
-          <p className="text-sm text-slate-700">অতিথি হিসেবে অর্ডার করছেন। টোকেন ব্যবহার করতে <Link href="/login?callbackUrl=%2Fproducts" className="font-semibold text-teal-800 underline">লগইন করুন</Link>।</p>
+          <p className="text-sm text-slate-700">অতিথি হিসেবে অর্ডার করছেন। সদস্য হলে <Link href="/login?callbackUrl=%2Fproducts" className="font-semibold text-teal-800 underline">লগইন করুন</Link>।</p>
         )}
         {optionsError ? (
           <div role="alert" className="space-y-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950">
@@ -338,12 +349,12 @@ function CheckoutForm({ summary, items, total, account, onBack, backLabel = "ক
                     />
                   </OrderField>
                 </div>
-                {!usesTokens && charges && (
+                {charges && (
                   <div className="sm:col-span-2">
                     <OrderField id={zoneId} label="ডেলিভারি এলাকা" error={errors.deliveryZone?.message}>
                       <select id={zoneId} className={inputClass + " w-full rounded-xl border border-slate-300"} required
                         aria-invalid={Boolean(errors.deliveryZone)} aria-describedby={errors.deliveryZone ? zoneId + "-error" : undefined}
-                        {...register("deliveryZone", { validate: (value) => usesTokens || Boolean(value) || "ডেলিভারি এলাকা বেছে নিন।" })}
+                        {...register("deliveryZone", { validate: (value) => Boolean(value) || "ডেলিভারি এলাকা বেছে নিন।" })}
                       >
                         <option value="">এলাকা বেছে নিন</option>
                         {Object.entries(deliveryZones).map(([key, label]) => (
@@ -379,13 +390,33 @@ function CheckoutForm({ summary, items, total, account, onBack, backLabel = "ক
               </div>
 
               {usesTokens && (
-                <div className="space-y-1 rounded-xl border border-teal-100 bg-teal-50 p-3 text-sm text-teal-950">
-                  <p>টোকেন ব্যালেন্স <strong>{options.tokenBalance === null ? "পাওয়া যাচ্ছে না" : formatTokens(options.tokenBalance)}</strong></p>
-                  {tokenEligible && <p>এই অর্ডারে প্রয়োজন <strong>{formatTokens(tokenCost)}</strong></p>}
-                  {!tokenEligible ? <p>কার্টের সব প্রোডাক্টে টোকেন মূল্য থাকলে এই পদ্ধতি ব্যবহার করা যাবে।</p>
-                    : !tokenAvailable && !retryTokenOrder && options.tokenBalance !== null ? <p>পর্যাপ্ত টোকেন নেই।</p> : null}
-                  {tokenEligible && <p>টোকেন অর্ডারে ডেলিভারি চার্জ ৳০।</p>}
-                  {options.tokenBalance === null && <button type="button" className={backClass + " bg-white"} disabled={isFetching} onClick={() => void refetch()}>ব্যালেন্স আবার দেখুন</button>}
+                <div className="space-y-1.5 rounded-xl border border-teal-100 bg-teal-50 p-3 text-sm text-teal-950">
+                  <p>আপনার টোকেন ব্যালেন্স: <strong>{walletBalance === null ? "পাওয়া যাচ্ছে না" : formatProductPrice(walletBalance)}</strong></p>
+                  {!zone ? (
+                    <p>মোট বিল ও প্রয়োজনীয় টোকেন ব্যালেন্স দেখতে উপরের ডেলিভারি এলাকা বেছে নিন।</p>
+                  ) : (
+                    <>
+                      {grossPayable !== undefined && (
+                        <p>অর্ডারের মোট (ডেলিভারি চার্জ {formatProductPrice(deliveryCharge ?? 0)} সহ): <strong>{formatProductPrice(grossPayable)}</strong></p>
+                      )}
+                      {requiredToken !== null && (
+                        <p>
+                          প্রয়োজনীয় টোকেন ব্যালেন্স{walletRate > 0 ? ` (${walletRate}% সার্ভিস চার্জসহ)` : ""}:{" "}
+                          <strong>{formatProductPrice(requiredToken)}</strong>
+                        </p>
+                      )}
+                      {!tokenAvailable && !retryTokenOrder && walletBalance !== null && (
+                        <p className="font-semibold text-red-700">
+                          পর্যাপ্ত টোকেন ব্যালেন্স নেই। আপনি চাইলে বিকাশ, নগদ, রকেট বা ক্যাশ অন ডেলিভারিতে আংশিক টোকেন ব্যালেন্স ব্যবহার করতে পারেন।
+                        </p>
+                      )}
+                    </>
+                  )}
+                  {walletBalance === null && (
+                    <button type="button" className={backClass + " bg-white"} disabled={isFetching} onClick={() => void refetch()}>
+                      ব্যালেন্স আবার দেখুন
+                    </button>
+                  )}
                 </div>
               )}
               {mobile && charges && payable === undefined && (
@@ -431,12 +462,31 @@ function CheckoutForm({ summary, items, total, account, onBack, backLabel = "ক
               />
             </label>
             {walletUsed > 0 && (
-              <p>সার্ভিস চার্জ {walletRate}% কেটে অর্ডারে ছাড় {formatProductPrice(walletCredit)}{payable === 0 ? " · পুরো বিল টোকেন থেকে, ক্যাশ অন ডেলিভারি বেছে নিন" : ""}</p>
+              <p className="flex flex-wrap items-center gap-2">
+                <span>সার্ভিস চার্জ {walletRate}% কেটে অর্ডারে ছাড় {formatProductPrice(walletCredit)}</span>
+                {payable === 0 && account && (
+                  <button
+                    type="button"
+                    onClick={() => { setWalletInput(""); changePayment("token"); }}
+                    className="rounded-lg bg-emerald-700 px-2.5 py-1 text-xs font-semibold text-white hover:bg-emerald-800"
+                  >
+                    পুরো বিল টোকেন দিয়ে পরিশোধ করুন
+                  </button>
+                )}
+              </p>
             )}
             {walletError && <p role="alert" className="text-red-700">{walletError}</p>}
           </div>
         )}
-        {account && !usesTokens && options?.purchaseRewardRate ? <p className="text-sm text-teal-800">স্থায়ী সদস্যরা ডেলিভারির পর {options.purchaseRewardRate}% শপিং টোকেন পাবেন।</p> : null}
+        {account && isMember && !usesTokens && (fixedItemReward > 0 || (options?.purchaseRewardRate ?? 0) > 0) ? (
+          <p className="text-sm text-teal-800">
+            {fixedItemReward > 0 && !hasAnyItemWithoutFixedReward
+              ? `ডেলিভারির পর শপিং ব্যালেন্সে যোগ হবে ${formatProductPrice(fixedItemReward)}।`
+              : fixedItemReward > 0
+                ? `ডেলিভারির পর ${formatProductPrice(fixedItemReward)} এবং বাকি পণ্যে ${options?.purchaseRewardRate ?? 2}% শপিং টোকেন পাবেন।`
+                : `ডেলিভারির পর ${options?.purchaseRewardRate}% শপিং টোকেন আপনার শপিং ব্যালেন্সে যোগ হবে।`}
+          </p>
+        ) : null}
         {orderError && (
           <div role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">
             <p>{orderError}</p>

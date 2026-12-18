@@ -36,7 +36,7 @@ export async function submitCheckout(request: Request, account?: { email: string
     if (order.status === 409) {
       return orderFailure(
         input.data.paymentMethod === "token"
-          ? "অর্ডারের জন্য পর্যাপ্ত টোকেন নেই।"
+          ? "অর্ডারের জন্য পর্যাপ্ত টোকেন ব্যালেন্স নেই।"
           : isMobilePaymentMethod(input.data.paymentMethod)
             ? "এই পেমেন্টের ট্রানজ্যাকশন আইডি আগেই জমা দেওয়া হয়েছে। অর্ডারের অবস্থা যাচাই করুন।"
             : "অর্ডারটি জমা দেওয়া যায়নি। বর্তমান অবস্থা যাচাই করুন।",
@@ -47,8 +47,8 @@ export async function submitCheckout(request: Request, account?: { email: string
     if (order.status === 400 || order.status === 404) {
       const message = order.message === "Product is not available"
         ? "কার্টের এক বা একাধিক প্রোডাক্ট এখন পাওয়া যাচ্ছে না।"
-        : order.message === "Product is not available for token checkout"
-          ? "কার্টের সব প্রোডাক্ট টোকেন দিয়ে কেনা যাচ্ছে না।"
+        : order.message === "Wallet payment is disabled"
+          ? "টোকেন ব্যালেন্স দিয়ে পেমেন্ট এখন সাময়িকভাবে বন্ধ আছে।"
           : "প্রোডাক্ট ও ডেলিভারি তথ্য যাচাই করুন।";
       return orderFailure(message, 400);
     }

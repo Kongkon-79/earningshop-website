@@ -42,7 +42,7 @@ export default function OtherWorkForm() {
     <section aria-labelledby="other-work-form-title" className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 lg:p-6">
       <h2 id="other-work-form-title" className="text-lg font-bold text-slate-900">অন্যান্য কাজের ইনকাম জমা</h2>
       <p className="mt-1 text-sm leading-relaxed text-slate-600">
-        অন্য কাজ থেকে টাকা তোলার পর তার স্ক্রিনশট দিন। অ্যাডমিন যাচাই করে টাকা আপনার ব্যালেন্সে যোগ করবেন, তখন &ldquo;কাজ ও অন্যান্য ইনকাম&rdquo;-এ দেখাবে।
+        অন্য কাজ থেকে টাকা তোলার পর তার স্ক্রিনশট দিন। অ্যাডমিন যাচাই করে টাকা আপনার ব্যালেন্সে যোগ করবেন, তখন &ldquo;অন্যান্য ইনকাম&rdquo;-এ দেখাবে।
       </p>
       <form ref={formRef} onSubmit={submit} className="mt-4 space-y-4" onChange={() => setError("")}>
         <fieldset disabled={busy} className="grid gap-4 sm:grid-cols-2">

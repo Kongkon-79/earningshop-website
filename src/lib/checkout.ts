@@ -71,7 +71,8 @@ export const checkoutInput = z.strictObject({
   walletAmount: z.number().min(0).max(10_000_000).multipleOf(0.01).optional(),
 }).refine((input) => {
   if (new Set(input.items.map(({ productId }) => productId.toLowerCase())).size !== input.items.length) return false;
-  return input.paymentMethod === "token" ? Boolean(input.checkoutId) : Boolean(input.deliveryZone);
+  if (!input.deliveryZone) return false;
+  return input.paymentMethod === "token" ? Boolean(input.checkoutId) : true;
 }).refine(
   (input) => !isMobilePaymentMethod(input.paymentMethod) || Boolean(input.senderPhone && isPaymentSender(input.paymentMethod, input.senderPhone)),
   { path: ["senderPhone"], message: "পেমেন্ট প্রেরকের সঠিক নম্বর দিন।" },
@@ -91,11 +92,12 @@ export const paymentMethods = z.array(z.discriminatedUnion("method", [
   z.object({ method: mobilePaymentMethods, number: z.string().trim().min(1) }),
 ]));
 
-export const tokenBalance = z.object({ tokenBalance: z.number().int().nonnegative() });
+export const tokenBalance = z.object({ tokenBalance: z.number().nonnegative() });
 
 export const checkoutOptions = z.object({
   deliveryCharges: deliveryCharges.nullable(),
   paymentMethods,
+  isMember: z.boolean().optional(),
   tokenBalance: tokenBalance.shape.tokenBalance.nullable(),
   walletBalance: z.number().nullable().optional(),
   serviceChargeRate: z.number().nullable().optional(),
@@ -110,7 +112,11 @@ export const checkoutReceipt = z.object({
   transactionId: z.string().nullish(),
   deliveryCharge: z.number().nonnegative().default(0),
   tokensSpent: z.number().int().nonnegative().default(0),
-  rewardTokens: z.number().int().nonnegative().default(0),
+  rewardTokens: z.number().nonnegative().default(0),
+  walletAmountUsed: z.number().nonnegative().default(0),
+  walletServiceCharge: z.number().nonnegative().default(0),
+  walletCredit: z.number().nonnegative().default(0),
+  purchaseReward: z.number().nonnegative().default(0),
 });
 
 export type CheckoutInput = z.infer<typeof checkoutInput>;

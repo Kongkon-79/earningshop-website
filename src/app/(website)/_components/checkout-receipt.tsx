@@ -50,15 +50,29 @@ export default function CheckoutReceiptContent({ receipt, titleRef }: { receipt:
             <dd className="select-all break-all font-semibold"><bdi dir="ltr">{order.transactionId}</bdi></dd>
           </div>
         )}
-        {order.paymentMethod !== "token" && (
-          <div className="flex flex-wrap justify-between gap-x-3">
-            <dt>ডেলিভারি চার্জ</dt>
-            <dd>{formatProductPrice(order.deliveryCharge)}</dd>
-          </div>
+        <div className="flex flex-wrap justify-between gap-x-3">
+          <dt>ডেলিভারি চার্জ</dt>
+          <dd>{formatProductPrice(order.deliveryCharge)}</dd>
+        </div>
+        {order.walletAmountUsed > 0 && (
+          <>
+            <div className="flex flex-wrap justify-between gap-x-3">
+              <dt>টোকেন ব্যালেন্স ব্যবহৃত</dt>
+              <dd>{formatProductPrice(order.walletAmountUsed)}</dd>
+            </div>
+            <div className="flex flex-wrap justify-between gap-x-3">
+              <dt>অর্ডারে ছাড় (সার্ভিস চার্জ বাদে)</dt>
+              <dd>−{formatProductPrice(order.walletCredit)}</dd>
+            </div>
+          </>
         )}
         <div className="flex flex-wrap justify-between gap-x-3 font-semibold">
-          <dt>{order.paymentMethod === "token" ? "ব্যবহৃত টোকেন" : "অর্ডারের মোট"}</dt>
-          <dd>{order.paymentMethod === "token" ? formatTokens(order.tokensSpent) : formatProductPrice(order.totalPrice)}</dd>
+          <dt>{order.paymentMethod === "token" && order.tokensSpent > 0 ? "ব্যবহৃত টোকেন" : "নগদ পরিশোধযোগ্য"}</dt>
+          <dd>
+            {order.paymentMethod === "token" && order.tokensSpent > 0
+              ? formatTokens(order.tokensSpent)
+              : formatProductPrice(order.totalPrice)}
+          </dd>
         </div>
         {order.rewardTokens > 0 && (
           <div className="flex flex-wrap justify-between gap-x-3">

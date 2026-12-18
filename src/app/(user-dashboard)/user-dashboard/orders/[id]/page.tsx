@@ -36,11 +36,28 @@ export default async function OrderPage({ params }: { params: { id: string } }) 
                 ))}
               </ul>
               <dl className="space-y-1 border-t border-slate-200 pt-3 text-sm">
-                {details.paymentMethod !== "token" && <div className="flex justify-between gap-3"><dt>ডেলিভারি চার্জ</dt><dd>{formatProductPrice(details.deliveryCharge)}</dd></div>}
+                {(details.paymentMethod !== "token" || details.deliveryCharge > 0) && (
+                  <div className="flex justify-between gap-3"><dt>ডেলিভারি চার্জ</dt><dd>{formatProductPrice(details.deliveryCharge)}</dd></div>
+                )}
+                {details.walletAmountUsed > 0 && (
+                  <>
+                    <div className="flex justify-between gap-3"><dt>টোকেন ব্যালেন্স ব্যবহৃত</dt><dd>{formatProductPrice(details.walletAmountUsed)}</dd></div>
+                    <div className="flex justify-between gap-3"><dt>অর্ডারে ছাড় (সার্ভিস চার্জ বাদে)</dt><dd>−{formatProductPrice(details.walletCredit)}</dd></div>
+                  </>
+                )}
                 <div className="flex justify-between gap-3 font-bold text-teal-900">
                   <dt>{details.paymentMethod === "token" && details.paymentStatus === "refunded" ? "ফেরত দেওয়া টোকেন" : "অর্ডারের মোট"}</dt>
-                  <dd>{details.paymentMethod === "token" ? formatTokens(details.tokensSpent) : formatProductPrice(details.totalPrice)}</dd>
+                  <dd>
+                    {details.paymentMethod === "token"
+                      ? details.tokensSpent > 0
+                        ? formatTokens(details.tokensSpent)
+                        : `${formatProductPrice(details.walletCredit || details.totalPrice)} (টোকেনে পরিশোধিত)`
+                      : formatProductPrice(details.totalPrice)}
+                  </dd>
                 </div>
+                {details.purchaseReward > 0 && details.orderStatus !== "cancelled" && (
+                  <div className="flex justify-between gap-3 text-emerald-800"><dt>প্রাপ্ত শপিং টোকেন</dt><dd>+{formatProductPrice(details.purchaseReward)}</dd></div>
+                )}
                 {details.rewardTokens > 0 && details.orderStatus !== "cancelled" && <div className="flex justify-between gap-3"><dt>{details.orderStatus === "delivered" ? "প্রাপ্ত রিওয়ার্ড" : "ডেলিভারির পর রিওয়ার্ড"}</dt><dd>{formatTokens(details.rewardTokens)}</dd></div>}
               </dl>
             </div>

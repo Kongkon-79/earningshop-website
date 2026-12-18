@@ -5,6 +5,7 @@ import { getDashboardUser } from "@/lib/dashboard-auth";
 import { cn } from "@/lib/utils";
 import DashboardListState from "../../_components/dashboard-list-state";
 import { rewardBalanceHref } from "../../_components/dashboard-links";
+import PermanentWorkWithdrawForm from "./permanent-work-withdraw-form";
 import WorkCard from "./work-card";
 import WorkResubmit from "./work-resubmit";
 import { getAvailableWorks, getWorkSubmissions, worksPerPage, type SubmissionFilter, type WorkKind, type WorkSubmission } from "./work-data";
@@ -71,7 +72,7 @@ export default async function WorksContainer({ tasksPage = 1, submissionsPage = 
   const { accessToken } = await getDashboardUser();
   const [works, submissions] = await Promise.all([
     getAvailableWorks(accessToken, tasksPage, kind),
-    getWorkSubmissions(accessToken, submissionsPage, submissionFilter),
+    getWorkSubmissions(accessToken, submissionsPage, submissionFilter, kind),
   ]);
 
   const workPageCount = Math.max(1, Math.ceil((works?.total ?? 0) / worksPerPage));
@@ -82,15 +83,26 @@ export default async function WorksContainer({ tasksPage = 1, submissionsPage = 
 
   return (
     <div className="space-y-6 pt-[var(--dashboard-gutter)] sm:space-y-8">
+      {kind === "work" && works?.items.length ? (
+        <PermanentWorkWithdrawForm works={works.items} />
+      ) : null}
+
       <section id="available-works" aria-labelledby="available-works-title" className="scroll-mt-32">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <h2 id="available-works-title" className="font-bold text-slate-900 sm:text-lg">সক্রিয় {noun}</h2>
-          <a href="#my-submissions" className={pageLinkClass}>আমার জমা দেখুন <ArrowRight aria-hidden="true" className="size-4" /></a>
+          <div className="flex flex-wrap gap-2">
+            {kind === "work" && (
+              <Link href="/user-dashboard/other-work" className={pageLinkClass}>
+                অন্যান্য কাজের স্ক্রিনশট জমা <ArrowRight aria-hidden="true" className="size-4" />
+              </Link>
+            )}
+            <a href="#my-submissions" className={pageLinkClass}>আমার জমা দেখুন <ArrowRight aria-hidden="true" className="size-4" /></a>
+          </div>
         </div>
         {works?.items.length ? (
           <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3">
             {works.items.map((work) => (
-              <li key={work.id} className="min-w-0"><WorkCard work={work} /></li>
+              <li key={work.id} className="min-w-0"><WorkCard work={work} kind={kind} /></li>
             ))}
           </ul>
         ) : (
@@ -150,13 +162,27 @@ export default async function WorksContainer({ tasksPage = 1, submissionsPage = 
                       )}
                     </div>
                     <div className="flex shrink-0 flex-wrap items-center gap-2 text-xs font-semibold">
-                      {submission.reward != null && submission.status !== "rejected" && (
+                      {(submission.kind === "work" || kind === "work") ? (
+                        <>
+                          {submission.status === "approved" && (submission.approvedAmount ?? submission.reward) != null && (
+                            <span className="text-emerald-800">
+                              অন্যান্য ব্যালেন্সে যোগ +{formatWorkReward(submission.approvedAmount ?? submission.reward ?? 0)}
+                            </span>
+                          )}
+                        </>
+                      ) : submission.reward != null && submission.status !== "rejected" ? (
                         <span className="text-slate-700">
                           {submission.status === "approved" ? "প্রাপ্ত রিওয়ার্ড " : "নির্ধারিত রিওয়ার্ড "}{formatWorkReward(submission.reward)}
                         </span>
-                      )}
+                      ) : null}
                       <span className={`rounded-full px-2.5 py-1 ${status.color}`}>{status.label}</span>
-                      {submission.status === "rejected" && <WorkResubmit id={submission.id} taskTitle={submission.taskTitle} />}
+                      {submission.status === "rejected" && (
+                        <WorkResubmit
+                          id={submission.id}
+                          taskTitle={submission.taskTitle}
+                          kind={submission.kind ?? kind}
+                        />
+                      )}
                     </div>
                   </li>
                 );

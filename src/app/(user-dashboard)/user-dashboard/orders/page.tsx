@@ -1,7 +1,9 @@
 import { ArrowRight, Coins } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { getDashboardTokenBalance, getDashboardUser } from "@/lib/dashboard-auth";
+import { getWalletBalance } from "@/lib/backend-wallet";
+import { getDashboardUser } from "@/lib/dashboard-auth";
+import { getDashboardMembership } from "@/lib/membership";
 import { formatProductPrice, formatTokens } from "@/lib/product-catalog";
 import { cn } from "@/lib/utils";
 import { getMyOrders, ordersPerPage, readOrderFilter, type OrderFilter } from "./_components/order-data";
@@ -22,25 +24,29 @@ export default async function OrdersPage({ searchParams }: { searchParams?: { st
   const filter = readOrderFilter(searchParams?.status);
   const rawPage = searchParams?.page;
   const page = typeof rawPage === "string" && /^\d{1,6}$/.test(rawPage) ? Math.max(Number(rawPage), 1) : 1;
-  const [orders, balance] = user.role === "user" ? await Promise.all([
+  const [orders, membership] = user.role === "user" ? await Promise.all([
     getMyOrders(user.accessToken, page, filter),
-    getDashboardTokenBalance(),
-  ]) : [{ ok: false as const, status: 403 }, null];
+    getDashboardMembership(),
+  ]) : [{ ok: false as const, status: 403 }, { isMember: false, isSubAdmin: false }];
+  const walletResult = user.role === "user" && membership.isMember ? await getWalletBalance(user.accessToken) : null;
+  const balance = walletResult?.ok ? walletResult.result.data.tokenBalance ?? 0 : null;
   const lastPage = orders.ok ? Math.max(1, Math.ceil(orders.result.meta.total / ordersPerPage)) : 1;
   if (orders.ok && page > lastPage) redirect(listHref(filter, lastPage));
 
   return (
     <section aria-label="আমার অর্ডার" className="space-y-4 pt-[var(--dashboard-gutter)]">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-teal-100 bg-teal-50 p-4">
-        <div className="flex items-center gap-3">
-          <span className="grid size-10 place-items-center rounded-xl bg-white text-teal-800"><Coins aria-hidden="true" className="size-5" /></span>
-          <div>
-            <p className="text-sm text-teal-900">টোকেন ব্যালেন্স</p>
-            <p className="font-bold text-teal-950">{balance === null ? "পাওয়া যায়নি" : formatTokens(balance)}</p>
+      {membership.isMember && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-teal-100 bg-teal-50 p-4">
+          <div className="flex items-center gap-3">
+            <span className="grid size-10 place-items-center rounded-xl bg-white text-teal-800"><Coins aria-hidden="true" className="size-5" /></span>
+            <div>
+              <p className="text-sm text-teal-900">শপিং টোকেন ব্যালেন্স</p>
+              <p className="font-bold text-teal-950">{balance === null ? "পাওয়া যায়নি" : formatProductPrice(balance)}</p>
+            </div>
           </div>
+          <Link href="/user-dashboard/products" className={linkClass}>প্রোডাক্ট দেখুন <ArrowRight aria-hidden="true" className="size-4" /></Link>
         </div>
-        <Link href="/user-dashboard/products" className={linkClass}>প্রোডাক্ট দেখুন <ArrowRight aria-hidden="true" className="size-4" /></Link>
-      </div>
+      )}
 
       <nav aria-label="অর্ডারের স্ট্যাটাস" className="flex flex-wrap gap-2">
         {filters.map((status) => (
@@ -63,7 +69,13 @@ export default async function OrdersPage({ searchParams }: { searchParams?: { st
                 {orderDate(order.createdAt) && <time dateTime={order.createdAt ?? undefined} className="text-sm text-slate-600">{orderDate(order.createdAt)}</time>}
               </div>
               <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-                <span className="font-semibold text-teal-900">{order.paymentMethod === "token" ? formatTokens(order.tokensSpent) : formatProductPrice(order.totalPrice)}</span>
+                <span className="font-semibold text-teal-900">
+                  {order.paymentMethod === "token"
+                    ? order.tokensSpent > 0
+                      ? formatTokens(order.tokensSpent)
+                      : `টোকেনে পরিশোধ ${formatProductPrice(order.walletCredit || order.totalPrice)}`
+                    : formatProductPrice(order.totalPrice)}
+                </span>
                 <Link href={`${route}/${order._id}`} prefetch={false} className={linkClass}>বিস্তারিত দেখুন</Link>
               </div>
             </li>

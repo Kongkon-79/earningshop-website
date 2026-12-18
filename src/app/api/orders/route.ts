@@ -1,9 +1,10 @@
 import { getServerSession } from "next-auth";
 import { NextResponse } from "next/server";
 import { createAuthOptions } from "@/lib/auth";
-import { getDeliveryCharges, getOrderPaymentMethods, getOrderTokenBalance } from "@/lib/backend-orders";
+import { getDeliveryCharges, getOrderPaymentMethods } from "@/lib/backend-orders";
 import { getPublicSettings, getWalletBalance } from "@/lib/backend-wallet";
 import { orderFailure, orderResponseHeaders, orderSignInMessage, submitCheckout } from "@/lib/checkout-api";
+import { getDashboardMembership } from "@/lib/membership";
 
 export const dynamic = "force-dynamic";
 
@@ -13,20 +14,23 @@ export async function GET(request: Request) {
   if (account && !user?.accessToken) return orderFailure(orderSignInMessage, 401);
   if (account && user?.role !== "user") return orderFailure("অর্ডার করতে ইউজার অ্যাকাউন্ট ব্যবহার করুন।", 403);
 
-  const [deliveryCharges, paymentMethods, tokenBalance, wallet, settings] = await Promise.all([
+  const [deliveryCharges, paymentMethods, membership, settings] = await Promise.all([
     getDeliveryCharges(),
     getOrderPaymentMethods(),
-    user ? getOrderTokenBalance(user.accessToken) : null,
-    user ? getWalletBalance(user.accessToken) : null,
+    user ? getDashboardMembership() : null,
     getPublicSettings(),
   ]);
+  const isMember = Boolean(membership?.isMember);
+  const wallet = user && isMember ? await getWalletBalance(user.accessToken) : null;
+  const tokenWallet = isMember && wallet?.ok ? wallet.result.data.tokenBalance ?? null : null;
   return NextResponse.json({
     deliveryCharges,
     paymentMethods: paymentMethods ?? [],
-    tokenBalance,
-    walletBalance: wallet?.ok ? wallet.result.data.tokenBalance ?? null : null,
+    isMember,
+    tokenBalance: tokenWallet,
+    walletBalance: tokenWallet,
     serviceChargeRate: settings?.serviceChargeRate ?? null,
-    purchaseRewardRate: settings?.purchaseRewardRate ?? null,
+    purchaseRewardRate: isMember ? (settings?.purchaseRewardRate ?? null) : null,
   }, { headers: orderResponseHeaders });
 }
 

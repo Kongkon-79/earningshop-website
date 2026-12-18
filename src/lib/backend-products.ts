@@ -14,7 +14,7 @@ const productRecord = z.object({
   discountPrice: z.number().nonnegative().nullish(),
   price: z.number().nonnegative().nullish(),
   tokenPrice: z.number().int().positive().nullish(),
-  rewardTokens: z.number().int().nonnegative().nullish(),
+  rewardTokens: z.number().nonnegative().nullish(),
   image: z.array(z.unknown()).nullish(),
   status: z.string(),
 });
@@ -27,7 +27,7 @@ const productList = z.object({
 
 const detail = z.object({ success: z.literal(true), data: productRecord });
 
-function toProduct(product: z.infer<typeof productRecord>): StorefrontProduct | null {
+function toProduct(product: z.infer<typeof productRecord>, includeTokens: boolean): StorefrontProduct | null {
   const price = product.discountPrice ?? product.orginalPrice ?? product.price;
   if (product.status !== "active" || price == null) return null;
 
@@ -44,8 +44,8 @@ function toProduct(product: z.infer<typeof productRecord>): StorefrontProduct | 
     description: product.discription ?? "",
     originalPrice: product.orginalPrice ?? product.price ?? null,
     price,
-    tokenPrice: product.tokenPrice ?? null,
-    rewardTokens: product.rewardTokens ?? 0,
+    tokenPrice: includeTokens ? (product.tokenPrice ?? null) : null,
+    rewardTokens: includeTokens ? (product.rewardTokens ?? 0) : 0,
     images: Array.from(images),
   };
 }
@@ -54,7 +54,7 @@ function requestProducts(path: string, query?: URLSearchParams) {
   return fetch(backendApiUrl(path, query), { cache: "no-store", signal: AbortSignal.timeout(8000) });
 }
 
-export async function getStorefrontProducts(page: number): Promise<StorefrontProductPage> {
+export async function getStorefrontProducts(page: number, includeTokens = false): Promise<StorefrontProductPage> {
   const query = new URLSearchParams({ page: String(page), limit: "9", status: "active" });
   const response = await requestProducts("/product", query);
   if (!response.ok) throw new Error("Product list unavailable");
@@ -64,18 +64,18 @@ export async function getStorefrontProducts(page: number): Promise<StorefrontPro
 
   const products = data.flatMap((row) => {
     const parsed = productRecord.safeParse(row);
-    const product = parsed.success ? toProduct(parsed.data) : null;
+    const product = parsed.success ? toProduct(parsed.data, includeTokens) : null;
     return product ? [product] : [];
   });
   return { products, nextPage: meta.page * meta.limit < meta.total ? page + 1 : null };
 }
 
-export async function getStorefrontProduct(id: string) {
+export async function getStorefrontProduct(id: string, includeTokens = false) {
   if (!productIdPattern.test(id)) return null;
   const response = await requestProducts(`/product/${id}`);
   if (response.status === 404) return null;
   if (!response.ok) throw new Error("Product unavailable");
 
   const { data } = detail.parse(await response.json());
-  return data._id.toLowerCase() === id.toLowerCase() ? toProduct(data) : null;
+  return data._id.toLowerCase() === id.toLowerCase() ? toProduct(data, includeTokens) : null;
 }

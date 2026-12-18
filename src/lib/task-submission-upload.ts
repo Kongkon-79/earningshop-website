@@ -79,11 +79,27 @@ export async function uploadTaskProof(request: Request, id: string, action: "sub
 
   const proof = new FormData();
   proof.append("image", image);
+  const kind = formData.get("kind");
+  const isPermanentWork = kind === "work";
+  const claimedRaw = formData.get("claimedAmount");
+  if (typeof claimedRaw === "string" && claimedRaw.trim()) {
+    const trimmed = claimedRaw.trim();
+    if (!/^\d+(?:\.\d{1,2})?$/.test(trimmed) || !(Number(trimmed) > 0)) {
+      return failure("সঠিক উইথড্র পরিমাণ (৳) লিখুন।", 400);
+    }
+    proof.append("claimedAmount", trimmed);
+  }
+
+  const note = formData.get("note");
+  if (typeof note === "string" && note.trim()) {
+    proof.append("note", note.trim().slice(0, 500));
+  }
+
   const walletAddress = formData.get("walletAddress");
   // The member's profile link (kept in the walletAddress field).
   if (typeof walletAddress === "string" && walletAddress.trim()) {
     proof.append("walletAddress", walletAddress.trim().slice(0, 200));
-  } else if (!resubmitting) {
+  } else if (!resubmitting && !isPermanentWork) {
     return failure("প্রোফাইল লিংক দিন।", 400);
   }
 

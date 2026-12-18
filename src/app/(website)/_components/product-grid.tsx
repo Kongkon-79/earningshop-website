@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { Baby, PackageOpen, RefreshCw, ShoppingCart, TriangleAlert } from "lucide-react";
@@ -7,7 +7,7 @@ import Image from "next/image";
 import { useEffect, useRef, useState, type ReactElement } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { maxCartQuantity, type CheckoutReceipt } from "@/lib/checkout";
-import { fetchStorefrontProduct, formatTokens, type StorefrontProduct, type StorefrontProductPage } from "@/lib/product-catalog";
+import { fetchStorefrontProduct, formatProductPrice, type StorefrontProduct, type StorefrontProductPage } from "@/lib/product-catalog";
 import { cn } from "@/lib/utils";
 import { checkoutDialog, dialog, number, price, primary, secondary, useCart } from "./cart";
 import CartOrderForm from "./cart-order-form";
@@ -124,12 +124,11 @@ function ProductPrice({ item }: { item: Pick<StorefrontProduct, "price" | "origi
   );
 }
 
-function ProductTokens({ item }: { item: StorefrontProduct }) {
-  if (item.tokenPrice === null && item.rewardTokens === 0) return null;
+function ProductTokens({ item }: { item: Pick<StorefrontProduct, "rewardTokens"> }) {
+  if (!item.rewardTokens || item.rewardTokens <= 0) return null;
   return (
-    <p className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs font-semibold text-teal-800">
-      {item.tokenPrice !== null && <span>টোকেন মূল্য {formatTokens(item.tokenPrice)}</span>}
-      {item.rewardTokens > 0 && <span>রিওয়ার্ড {formatTokens(item.rewardTokens)}</span>}
+    <p className="mt-2 inline-flex flex-wrap items-center gap-1.5 rounded-full bg-teal-50 px-2.5 py-1 text-xs font-semibold text-teal-900">
+      <span>শপিং টোকেন রিওয়ার্ড +{formatProductPrice(item.rewardTokens)}</span>
     </p>
   );
 }

@@ -1,4 +1,4 @@
-import { ClipboardList } from "lucide-react";
+import { ArrowRight, ClipboardList } from "lucide-react";
 import Link from "next/link";
 import { getMyOtherWork, otherWorkPerPage } from "@/lib/backend-other-work";
 import { getDashboardUser } from "@/lib/dashboard-auth";
@@ -25,7 +25,19 @@ export default async function OtherWorkPage({ searchParams }: { searchParams?: {
   const pageCount = history ? Math.max(1, Math.ceil(history.meta.total / otherWorkPerPage)) : 1;
 
   return (
-    <div className="mx-auto grid w-full max-w-6xl items-start gap-4 pt-[var(--dashboard-gutter)] sm:gap-5 lg:grid-cols-2">
+    <div className="mx-auto w-full max-w-6xl space-y-4 pt-[var(--dashboard-gutter)] sm:space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-emerald-200 bg-emerald-50/70 px-4 py-3 text-sm">
+        <p className="font-medium text-emerald-950">
+          পার্মানেন্ট কাজ থেকে টাকা তুলেছেন? নির্দিষ্ট কাজের তালিকা থেকেও সরাসরি উইথড্র স্ক্রিনশট জমা দিতে পারেন।
+        </p>
+        <Link
+          href="/user-dashboard/permanent-works"
+          className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-emerald-800 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-900"
+        >
+          কাজ (পার্মানেন্ট) <ArrowRight aria-hidden="true" className="size-3.5" />
+        </Link>
+      </div>
+      <div className="grid items-start gap-4 sm:gap-5 lg:grid-cols-2">
       <OtherWorkForm />
       <section aria-labelledby="other-work-history-title" className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 lg:p-6">
         <h2 id="other-work-history-title" className="text-lg font-bold text-slate-900">আমার জমা</h2>
@@ -67,6 +79,7 @@ export default async function OtherWorkPage({ searchParams }: { searchParams?: {
           </nav>
         )}
       </section>
+      </div>
     </div>
   );
 }

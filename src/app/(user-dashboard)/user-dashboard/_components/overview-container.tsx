@@ -56,6 +56,10 @@ export default async function OverviewContainer() {
   const stats = isMember ? statsAll : statsAll.slice(0, 2);
   const quickActions = [
     { label: "উইথড্র", icon: Banknote, href: withdrawHref },
+    ...(isMember ? [
+      { label: "অন্যান্য কাজ (উইথড্র স্ক্রিনশট)", icon: Coins, href: "/user-dashboard/other-work" },
+      { label: "কাজ (পার্মানেন্ট)", icon: BriefcaseBusiness, href: "/user-dashboard/permanent-works" },
+    ] : []),
     { label: "জেনারেশন", icon: GitBranch, href: generationHref },
     { label: "ভিডিও", icon: CirclePlay, href: "/user-dashboard/videos" },
   ];

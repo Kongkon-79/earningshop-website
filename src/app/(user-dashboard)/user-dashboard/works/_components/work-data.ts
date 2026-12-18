@@ -19,8 +19,11 @@ export type Work = {
 export type WorkSubmission = {
   id: string;
   taskTitle: string;
+  kind?: WorkKind;
   status: "pending" | "approved" | "rejected";
   reward?: number;
+  claimedAmount?: number;
+  approvedAmount?: number;
   imageUrl?: string;
   note?: string;
   createdAt?: string;
@@ -60,16 +63,22 @@ const taskRecord = z.object({
 const submissionRecord = z.object({
   _id: z.string().min(1),
   taskTitle: z.string().trim().min(1),
+  kind: z.enum(["task", "work"]).nullish(),
   reward: z.number().nonnegative().nullish(),
+  claimedAmount: z.number().nonnegative().nullish(),
+  approvedAmount: z.number().nonnegative().nullish(),
   status: z.enum(["pending", "approved", "rejected"]),
   imageUrl: z.string().nullish(),
   note: z.string().nullish(),
   createdAt: z.string().nullish(),
   reviewedAt: z.string().nullish(),
-}).transform(({ _id, reward, imageUrl, note, createdAt, reviewedAt, ...submission }): WorkSubmission => ({
+}).transform(({ _id, kind, reward, claimedAmount, approvedAmount, imageUrl, note, createdAt, reviewedAt, ...submission }): WorkSubmission => ({
   ...submission,
   id: _id,
+  kind: kind ?? undefined,
   reward: reward ?? undefined,
+  claimedAmount: claimedAmount ?? undefined,
+  approvedAmount: approvedAmount ?? undefined,
   imageUrl: webUrl.safeParse(imageUrl).data,
   note: note?.trim() || undefined,
   createdAt: createdAt && Number.isFinite(Date.parse(createdAt)) ? createdAt : undefined,
@@ -127,6 +136,11 @@ export function getAvailableWorks(accessToken: string, page: number, kind: WorkK
   return readWorkList("/task/available", taskRecord, accessToken, page, "all", kind);
 }
 
-export function getWorkSubmissions(accessToken: string, page: number, filter: SubmissionFilter = "all") {
-  return readWorkList("/task/submissions/me", submissionRecord, accessToken, page, filter);
+export function getWorkSubmissions(
+  accessToken: string,
+  page: number,
+  filter: SubmissionFilter = "all",
+  kind?: WorkKind,
+) {
+  return readWorkList("/task/submissions/me", submissionRecord, accessToken, page, filter, kind);
 }

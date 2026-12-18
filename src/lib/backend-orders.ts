@@ -49,9 +49,10 @@ export async function createBackendOrder(input: CheckoutInput, accessToken?: str
   const method = common.paymentMethod;
   const body = {
     ...common,
+    ...(deliveryZone ? { deliveryZone } : {}),
     ...(method === "token"
       ? { checkoutId }
-      : { deliveryZone, ...(method !== "cod" ? { senderPhone, transactionId } : {}) }),
+      : method !== "cod" ? { senderPhone, transactionId } : {}),
   };
 
   const response = await orderRequest(accessToken ? "/order" : "/order/guest", { accessToken, body });

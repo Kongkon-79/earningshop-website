@@ -2,9 +2,18 @@
 
 import { useState } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import type { WorkKind } from "./work-data";
 import WorkProofForm, { proofDialogClass } from "./work-proof-form";
 
-export default function WorkResubmit({ id, taskTitle }: { id: string; taskTitle: string }) {
+export default function WorkResubmit({
+  id,
+  taskTitle,
+  kind = "task",
+}: {
+  id: string;
+  taskTitle: string;
+  kind?: WorkKind;
+}) {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [submitted, setSubmitted] = useState(false);
@@ -23,10 +32,11 @@ export default function WorkResubmit({ id, taskTitle }: { id: string; taskTitle:
       <DialogContent closeLabel="পুনরায় জমা দেওয়ার ফর্ম বন্ধ করুন" className={proofDialogClass}>
         <div className="space-y-1.5 pr-12">
           <DialogTitle className="leading-snug [overflow-wrap:anywhere]">{taskTitle}</DialogTitle>
-          <DialogDescription>সংশোধিত স্ক্রিনশট আপলোড করে কাজটি আবার জমা দিন।</DialogDescription>
+          <DialogDescription>সংশোধিত স্ক্রিনশট আপলোড করে আবার জমা দিন।</DialogDescription>
         </div>
         <WorkProofForm
           id={id}
+          kind={kind}
           resubmitting
           onBusyChange={setBusy}
           onUploaded={() => { setSubmitted(true); setOpen(false); }}
