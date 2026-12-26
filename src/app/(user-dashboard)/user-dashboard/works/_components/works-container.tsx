@@ -83,19 +83,10 @@ export default async function WorksContainer({ tasksPage = 1, submissionsPage = 
 
   return (
     <div className="space-y-6 pt-[var(--dashboard-gutter)] sm:space-y-8">
-      {kind === "work" && works?.items.length ? (
-        <PermanentWorkWithdrawForm works={works.items} />
-      ) : null}
-
       <section id="available-works" aria-labelledby="available-works-title" className="scroll-mt-32">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <h2 id="available-works-title" className="font-bold text-slate-900 sm:text-lg">সক্রিয় {noun}</h2>
           <div className="flex flex-wrap gap-2">
-            {kind === "work" && (
-              <Link href="/user-dashboard/other-work" className={pageLinkClass}>
-                অন্যান্য কাজের স্ক্রিনশট জমা <ArrowRight aria-hidden="true" className="size-4" />
-              </Link>
-            )}
             <a href="#my-submissions" className={pageLinkClass}>আমার জমা দেখুন <ArrowRight aria-hidden="true" className="size-4" /></a>
           </div>
         </div>
@@ -114,6 +105,10 @@ export default async function WorksContainer({ tasksPage = 1, submissionsPage = 
         )}
         <Pagination label="কাজের তালিকার পেজ" page={tasksPage} total={workPageCount} href={(page) => worksHref(base, page, submissionsPage, submissionFilter, "#available-works")} />
       </section>
+
+      {kind === "work" && works?.items.length ? (
+        <PermanentWorkWithdrawForm works={works.items} />
+      ) : null}
 
       <section id="my-submissions" aria-labelledby="my-submissions-title" className="scroll-mt-32">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
@@ -166,7 +161,7 @@ export default async function WorksContainer({ tasksPage = 1, submissionsPage = 
                         <>
                           {submission.status === "approved" && (submission.approvedAmount ?? submission.reward) != null && (
                             <span className="text-emerald-800">
-                              অন্যান্য ব্যালেন্সে যোগ +{formatWorkReward(submission.approvedAmount ?? submission.reward ?? 0)}
+                              অনুমোদিত +{formatWorkReward(submission.approvedAmount ?? submission.reward ?? 0)}
                             </span>
                           )}
                         </>

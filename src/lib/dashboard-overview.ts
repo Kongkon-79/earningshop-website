@@ -34,7 +34,7 @@ export async function getDashboardOverview(accessToken: string) {
     getWalletTransactions(accessToken, 1, 4),
     getPublicSettings(),
     getTopEarners(5),
-    getBanners(),
+    getBanners(8, "dashboard"),
   ]);
   const walletData = wallet.ok ? wallet.result.data : null;
   const totalEarnings = walletData?.totalIncome ?? (walletData?.taskRewards != null && walletData.generationCommission != null

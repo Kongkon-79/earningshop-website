@@ -9,7 +9,24 @@ import { Carousel, CarouselContent, CarouselItem, type CarouselApi } from "@/com
 import { cn } from "@/lib/utils";
 import { useWebsiteReducedMotion } from "./website-motion";
 
-const banners = [
+type Slide = {
+  id: string;
+  label: string;
+  title: string;
+  accent: string;
+  description: string;
+  link: { label: string; href: string } | null;
+  image: string;
+  imagePosition: string;
+  /** Admin image with no heading/description: show the picture alone. */
+  imageOnly?: boolean;
+};
+
+/** Admin-managed homepage slide (Platform Settings → স্লাইডার ছবি). */
+export type HeroSlideInput = { id: string; image: string; heading: string; description: string };
+
+/** Built-in slides, shown only while the admin has no homepage slide. */
+const defaultSlides: Slide[] = [
   {
     id: "baby-care",
     label: "বেবি প্রোডাক্ট",
@@ -42,12 +59,27 @@ const banners = [
   },
 ];
 
+function toSlide(input: HeroSlideInput, index: number): Slide {
+  return {
+    id: `admin-${input.id}`,
+    label: input.heading || `স্লাইড ${(index + 1).toLocaleString("bn-BD")}`,
+    title: input.heading,
+    accent: "",
+    description: input.description,
+    link: null,
+    image: input.image,
+    imagePosition: "object-center",
+    imageOnly: !input.heading && !input.description,
+  };
+}
+
 const slideDelay = 6000;
 const focusClass = "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white";
 const controlFocus = cn(focusClass, "focus-visible:-outline-offset-2");
 const controlClass = `grid size-11 shrink-0 place-items-center rounded-full text-white hover:bg-white/10 active:bg-white/15 disabled:opacity-60 motion-safe:transition-colors md:border md:border-white/25 md:bg-[#062f29]/80 md:hover:bg-[#185347] ${controlFocus}`;
 
-export default function Hero() {
+export default function Hero({ slides = [] }: { slides?: HeroSlideInput[] }) {
+  const banners = slides.length ? slides.map(toSlide) : defaultSlides;
   const [api, setApi] = useState<CarouselApi>();
   const [active, setActive] = useState(0);
   const [autoplay] = useState(() => Autoplay({ delay: slideDelay, playOnInit: false, stopOnFocusIn: false }));
@@ -160,39 +192,63 @@ export default function Hero() {
                 className="flex pl-0"
               >
                 <div className="relative flex min-h-[32rem] w-full items-end overflow-hidden bg-[#082f29] pb-[5.5rem] pt-[13rem] sm:min-h-[32.5rem] sm:pt-[14rem] lg:min-h-[clamp(29rem,37vw,35rem)] lg:items-center lg:pb-24 lg:pt-14">
-                  <div aria-hidden="true" className="absolute inset-x-0 top-0 h-[59%] lg:inset-0 lg:h-full">
-                    <Image
-                      src={banner.image}
-                      alt=""
-                      fill
-                      priority={index === 0}
-                      sizes="(max-width: 1023px) 960px, (max-width: 1279px) 1400px, 100vw"
-                      className={cn("object-cover", banner.imagePosition)}
-                    />
-                  </div>
+                  {banner.imageOnly ? (
+                    // Admin picture with no text: shown whole (never cropped) over a blurred
+                    // copy of itself, kept clear of the slider controls at the bottom.
+                    <div className="absolute inset-0">
+                      <Image src={banner.image} alt="" aria-hidden="true" fill sizes="10vw" className="scale-110 object-cover opacity-50 blur-2xl" />
+                      <div className="absolute inset-x-0 top-0 bottom-[4.75rem] lg:bottom-[5.5rem]">
+                        <Image
+                          src={banner.image}
+                          alt={banner.label}
+                          fill
+                          priority={index === 0}
+                          sizes="100vw"
+                          className="object-contain"
+                        />
+                      </div>
+                    </div>
+                  ) : (
+                    <div aria-hidden="true" className="absolute inset-x-0 top-0 h-[59%] lg:inset-0 lg:h-full">
+                      <Image
+                        src={banner.image}
+                        alt=""
+                        fill
+                        priority={index === 0}
+                        sizes="(max-width: 1023px) 960px, (max-width: 1279px) 1400px, 100vw"
+                        className={cn("object-cover", banner.imagePosition)}
+                      />
+                    </div>
+                  )}
+                  {!banner.imageOnly && <>
                   <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(7,46,39,0.02)_12%,rgba(7,46,39,0.16)_27%,rgba(7,46,39,0.78)_43%,#082f29_59%)] lg:bg-[linear-gradient(90deg,#082f29_0%,rgba(8,47,41,0.98)_25%,rgba(8,47,41,0.89)_39%,rgba(8,47,41,0.48)_55%,rgba(8,47,41,0.04)_75%)]" />
                   <div aria-hidden="true" className="pointer-events-none absolute inset-0 hidden bg-gradient-to-t from-[#062e28]/40 via-transparent to-transparent lg:block" />
+                  </>}
 
-                  <div className="relative mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
+                  {!banner.imageOnly && <div className="relative mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
                     <div className="max-w-md lg:max-w-[34rem]">
                       <p className="mb-2 text-sm font-semibold text-[#bdf0d8] sm:text-base">{banner.label}</p>
-                      <h2 className="text-balance text-[clamp(2.125rem,4.3vw,3.75rem)] font-bold leading-[1.13] tracking-tight">
-                        <span className="block">{banner.title}</span>
-                        <span className="block text-[#bdf0d8]">{banner.accent}</span>
-                      </h2>
-                      <p className="mt-3 max-w-[28rem] text-[1rem] leading-relaxed text-[#f3f7ef] sm:mt-4 sm:text-lg">
-                        {banner.description}
-                      </p>
-                      <Link
+                      {banner.title && (
+                        <h2 className="text-balance text-[clamp(2.125rem,4.3vw,3.75rem)] font-bold leading-[1.13] tracking-tight">
+                          <span className="block">{banner.title}</span>
+                          {banner.accent && <span className="block text-[#bdf0d8]">{banner.accent}</span>}
+                        </h2>
+                      )}
+                      {banner.description && (
+                        <p className="mt-3 max-w-[28rem] text-[1rem] leading-relaxed text-[#f3f7ef] sm:mt-4 sm:text-lg">
+                          {banner.description}
+                        </p>
+                      )}
+                      {banner.link && <Link
                         href={banner.link.href}
                         tabIndex={selected ? undefined : -1}
                         className={`group mt-5 inline-flex min-h-12 max-w-full items-center justify-center gap-2 rounded-xl bg-[#ddf8e9] px-4 py-2 text-base font-bold text-[#113d32] shadow-sm hover:bg-white motion-safe:transition-colors sm:mt-6 sm:px-5 ${focusClass}`}
                       >
                         {banner.link.label}
                         <ChevronRight aria-hidden="true" className="size-4 shrink-0 motion-safe:transition-transform motion-safe:group-hover:translate-x-0.5" />
-                      </Link>
+                      </Link>}
                     </div>
-                  </div>
+                  </div>}
                 </div>
               </CarouselItem>
             );

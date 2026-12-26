@@ -57,7 +57,6 @@ export default async function OverviewContainer() {
   const quickActions = [
     { label: "উইথড্র", icon: Banknote, href: withdrawHref },
     ...(isMember ? [
-      { label: "অন্যান্য কাজ (উইথড্র স্ক্রিনশট)", icon: Coins, href: "/user-dashboard/other-work" },
       { label: "কাজ (পার্মানেন্ট)", icon: BriefcaseBusiness, href: "/user-dashboard/permanent-works" },
     ] : []),
     { label: "জেনারেশন", icon: GitBranch, href: generationHref },
@@ -86,17 +85,26 @@ export default async function OverviewContainer() {
         <p className="mt-2 max-w-lg text-sm leading-relaxed text-teal-50">
           ব্যালেন্স, রেফারেল, কাজ ও উইথড্রের তথ্য এক জায়গায় দেখুন।
         </p>
-        <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-3">
-          {isMember ? (
-            <div id="token-balance" tabIndex={-1} className="min-w-0 max-w-full scroll-mt-32 rounded-xl bg-white/15 px-3 py-2">
-              <p className="text-xs font-medium text-teal-50">টোকেন ব্যালেন্স</p>
-              <p className="text-xl font-bold tabular-nums [overflow-wrap:anywhere]">{formatAmount(tokenBalance, "৳")}</p>
-            </div>
-          ) : (
-            <Link href="/user-dashboard/packages" className="min-w-0 max-w-full rounded-xl bg-amber-300 px-3 py-2 text-sm font-semibold text-amber-950 hover:bg-amber-200">
-              প্যাকেজ কিনে কাজ ও টোকেন আনলক করুন →
-            </Link>
-          )}
+        <div className="mt-5 space-y-3">
+          <div className="flex flex-wrap items-stretch gap-3">
+            {isMember ? (
+              <div id="token-balance" tabIndex={-1} className="min-w-0 max-w-full scroll-mt-32 rounded-xl bg-white/15 px-3 py-2">
+                <p className="text-xs font-medium text-teal-50">টোকেন ব্যালেন্স</p>
+                <p className="text-xl font-bold tabular-nums [overflow-wrap:anywhere]">{formatAmount(tokenBalance, "৳")}</p>
+              </div>
+            ) : (
+              <Link href="/user-dashboard/packages" className="min-w-0 max-w-full self-center rounded-xl bg-amber-300 px-3 py-2 text-sm font-semibold text-amber-950 hover:bg-amber-200">
+                প্যাকেজ কিনে কাজ ও টোকেন আনলক করুন →
+              </Link>
+            )}
+            {/* Client: total income shown big in the welcome box. */}
+            <a href="#income-title" className="min-w-[10rem] flex-1 rounded-xl bg-white/20 px-4 py-2.5 ring-1 ring-white/30 hover:bg-white/25 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:max-w-sm">
+              <span className="flex items-center gap-1.5 text-sm font-semibold text-emerald-50">
+                <Wallet aria-hidden="true" className="size-4" /> মোট ইনকাম
+              </span>
+              <span className="block text-3xl font-bold tabular-nums leading-tight [overflow-wrap:anywhere] sm:text-4xl">{formatAmount(totalEarnings, "৳")}</span>
+            </a>
+          </div>
           <div className="flex min-w-0 flex-wrap items-center gap-3">
             <div id="reward-balance" tabIndex={-1} className="min-w-0 max-w-full scroll-mt-32 rounded-xl bg-white/15 px-3 py-2">
               <p className="text-xs font-medium text-teal-50">উপলব্ধ ওয়ালেট ব্যালেন্স</p>
@@ -137,10 +145,9 @@ export default async function OverviewContainer() {
       <section aria-labelledby="income-title" className="space-y-3">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 id="income-title" className="text-xl font-bold text-slate-900 sm:text-2xl">আমার ইনকাম</h2>
-          <p className="text-sm text-slate-600">
-            মোট ইনকাম <strong className="tabular-nums text-emerald-800">{formatAmount(totalEarnings, "৳")}</strong>
-            {settings && <> · উইথড্র/টোকেন ব্যবহারে সার্ভিস চার্জ {numberFormat.format(settings.serviceChargeRate)}%</>}
-          </p>
+          {settings && (
+            <p className="text-sm text-slate-600">নোট: উইথড্র/টোকেন ব্যবহারে সার্ভিস চার্জ {numberFormat.format(settings.serviceChargeRate)}%</p>
+          )}
         </div>
         <dl className="grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-3">
           {incomeBoxes.map(({ title, value, icon: Icon, hint }) => (

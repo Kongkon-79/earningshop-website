@@ -1,4 +1,4 @@
-import { Banknote, BriefcaseBusiness, Hammer, CirclePlay, ClipboardList, GitBranch, Inbox, LayoutDashboard, Package, ReceiptText, Repeat2, Settings, Share2, ShieldCheck, ShoppingBag, Trophy } from "lucide-react";
+import { Banknote, BriefcaseBusiness, Hammer, CirclePlay, GitBranch, Inbox, LayoutDashboard, Package, ReceiptText, Repeat2, Settings, Share2, ShieldCheck, ShoppingBag, Trophy } from "lucide-react";
 
 export const settingsHref = "/user-dashboard/settings";
 export const referralHref = "/user-dashboard/referral";
@@ -44,7 +44,7 @@ export const dashboardLinks: DashboardLink[] = [
     href: "/user-dashboard/permanent-works",
     memberOnly: true,
     label: "কাজ",
-    description: "সবসময় চালু থাকা বাইরের কাজ করে স্ক্রিনশট জমা দিন। যাচাইয়ের পর রিওয়ার্ড যোগ হবে।",
+    description: "কাজে ক্লিক করে কাজটি করুন। উইথড্র করার পর নিচে স্ক্রিনশট জমা দিন।",
     icon: Hammer,
   },
   {
@@ -53,13 +53,6 @@ export const dashboardLinks: DashboardLink[] = [
     title: "ট্রেনিং ভিডিও",
     description: "কাজ করার নিয়ম ও গাইড ভিডিওগুলো দেখে নিন।",
     icon: CirclePlay,
-  },
-  {
-    href: "/user-dashboard/other-work",
-    label: "অন্যান্য কাজ",
-    description: "অন্য কাজ থেকে টাকা তোলার স্ক্রিনশট জমা দিন। অ্যাডমিন যাচাই করে ব্যালেন্সে যোগ করবেন।",
-    icon: ClipboardList,
-    memberOnly: true,
   },
   {
     href: "/user-dashboard/reselling",

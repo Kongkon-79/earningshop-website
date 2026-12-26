@@ -56,25 +56,20 @@ export default async function WithdrawContainer({ page }: { page: number }) {
         serviceChargeRate={settings?.serviceChargeRate}
         tokenChargeRate={settings?.tokenWithdrawChargeRate}
         minWithdrawal={settings?.minWithdrawal}
+        tokenMinWithdrawal={settings?.tokenMinWithdrawal}
       />
       {membership.isMember && (
         <section aria-label="কাজ থেকে উইথড্র স্ক্রিনশট জমা" className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4 sm:p-5 lg:col-start-1">
-          <h2 className="text-sm font-bold text-emerald-950">অন্যান্য কাজ বা পার্মানেন্ট কাজ থেকে টাকা তুলেছেন?</h2>
+          <h2 className="text-sm font-bold text-emerald-950">কাজ থেকে টাকা তুলেছেন?</h2>
           <p className="mt-1 text-xs leading-relaxed text-emerald-900">
-            বাইরের কাজ থেকে টাকা তোলার স্ক্রিনশট জমা দিলে অ্যাডমিন যাচাই করে আপনার অ্যাকাউন্ট ব্যালেন্সে যোগ করে দেবেন।
+            কাজের পেজে উইথড্র স্ক্রিনশট আর বিকাশ/নগদ/রকেট নম্বর দিন। সুপার অ্যাডমিন যাচাই করে সরাসরি টাকা পাঠাবেন, কোনো সার্ভিস চার্জ নেই।
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
             <Link
-              href="/user-dashboard/other-work"
+              href="/user-dashboard/permanent-works"
               className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-emerald-800 px-3.5 py-2 text-xs font-semibold text-white hover:bg-emerald-900"
             >
-              অন্যান্য কাজের স্ক্রিনশট জমা <ArrowRight aria-hidden="true" className="size-3.5" />
-            </Link>
-            <Link
-              href="/user-dashboard/permanent-works"
-              className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-emerald-300 bg-white px-3.5 py-2 text-xs font-semibold text-emerald-900 hover:bg-emerald-100"
-            >
-              পার্মানেন্ট কাজ থেকে জমা <ArrowRight aria-hidden="true" className="size-3.5" />
+              কাজের পেজে যান <ArrowRight aria-hidden="true" className="size-3.5" />
             </Link>
           </div>
         </section>

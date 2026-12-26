@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowUpRight, Coins } from "lucide-react";
+import { ArrowUpRight, CirclePlay, Coins } from "lucide-react";
 import Image from "next/image";
 import { useState } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -10,7 +10,87 @@ import { formatWorkDate, formatWorkReward } from "./work-format";
 
 const externalLink = "inline-flex min-h-11 items-center gap-1.5 rounded-md text-sm font-semibold text-emerald-800 underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-700";
 
+/**
+ * Permanent work (kind "work"): picture + name, and a "বিস্তারিত দেখুন" button
+ * that opens the two things a member needs: the work link and the guide video.
+ */
+function PermanentWorkCard({ work }: { work: Work }) {
+  const [failedImage, setFailedImage] = useState<string>();
+  const image = work.image === failedImage ? undefined : work.image;
+  const actionClass = "flex min-h-12 w-full items-center justify-between gap-2 rounded-xl px-4 py-3 text-sm font-bold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700";
+
+  return (
+    <article className="flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white transition-shadow hover:shadow-sm focus-within:shadow-sm motion-reduce:transition-none">
+      <div className="relative grid aspect-[2/1] shrink-0 place-items-center bg-gradient-to-br from-emerald-50 via-[#f3faf0] to-[#fcf9ea]">
+        {image ? (
+          <Image
+            src={image}
+            alt=""
+            fill
+            unoptimized
+            sizes="(min-width: 1280px) 33vw, (min-width: 640px) 50vw, 100vw"
+            className="object-cover"
+            referrerPolicy="no-referrer"
+            onError={() => setFailedImage(image)}
+          />
+        ) : (
+          <Coins aria-hidden="true" className="size-8 text-emerald-700/55" strokeWidth={1.65} />
+        )}
+      </div>
+      <div className="flex flex-1 flex-col gap-3 px-4 py-3.5">
+        <h3 className="min-w-0 font-bold leading-snug text-slate-900 [overflow-wrap:anywhere]">{work.title}</h3>
+        <Dialog>
+          <DialogTrigger asChild>
+            <button
+              type="button"
+              className="mt-auto flex min-h-10 w-full items-center justify-center rounded-xl bg-slate-900 px-3 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-emerald-800 focus-visible:bg-emerald-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 motion-reduce:transition-none"
+            >
+              বিস্তারিত দেখুন
+            </button>
+          </DialogTrigger>
+          <DialogContent closeLabel="কাজের বিস্তারিত বন্ধ করুন" className={proofDialogClass}>
+            <div className="pr-12">
+              <DialogTitle className="text-lg font-bold leading-snug text-slate-900 [overflow-wrap:anywhere]">{work.title}</DialogTitle>
+              <DialogDescription className="mt-1.5 text-sm text-slate-600">
+                কাজের লিংকে গিয়ে কাজ করুন। কীভাবে করবেন বুঝতে গাইড ভিডিও দেখুন।
+              </DialogDescription>
+            </div>
+            <div className="grid gap-2.5">
+              {work.url ? (
+                <a href={work.url} target="_blank" rel="noopener noreferrer" className={`${actionClass} bg-emerald-800 text-white hover:bg-emerald-900`}>
+                  ১. কাজের লিংক <ArrowUpRight aria-hidden="true" className="size-5 shrink-0" />
+                </a>
+              ) : (
+                <p className={`${actionClass} bg-slate-100 font-semibold text-slate-500`}>১. কাজের লিংক এখনো দেওয়া হয়নি</p>
+              )}
+              {work.videoUrl ? (
+                <a href={work.videoUrl} target="_blank" rel="noopener noreferrer" className={`${actionClass} border border-emerald-300 bg-white text-emerald-900 hover:bg-emerald-50`}>
+                  ২. কাজের গাইড ভিডিও <CirclePlay aria-hidden="true" className="size-5 shrink-0" />
+                </a>
+              ) : (
+                <p className={`${actionClass} bg-slate-100 font-semibold text-slate-500`}>২. গাইড ভিডিও এখনো দেওয়া হয়নি</p>
+              )}
+            </div>
+            {work.walletNumber && (
+              <div className="rounded-xl border border-teal-200 bg-teal-50 p-3">
+                <p className="text-xs font-medium text-teal-900">উইথড্র ওয়ালেট নাম্বার</p>
+                <bdi dir="ltr" className="select-all break-all text-base font-bold tracking-wide text-teal-950">{work.walletNumber}</bdi>
+              </div>
+            )}
+            <p className="text-xs leading-relaxed text-slate-600">উইথড্র করার পর এই পেজের নিচে &ldquo;উইথড্র সাবমিট&rdquo; বক্সে স্ক্রিনশট আর নম্বর দিন।</p>
+          </DialogContent>
+        </Dialog>
+      </div>
+    </article>
+  );
+}
+
 export default function WorkCard({ work, kind = "task" }: { work: Work; kind?: WorkKind }) {
+  if (kind === "work") return <PermanentWorkCard work={work} />;
+  return <TaskWorkCard work={work} kind={kind} />;
+}
+
+function TaskWorkCard({ work, kind }: { work: Work; kind: WorkKind }) {
   const [open, setOpen] = useState(false);
   const [failedImage, setFailedImage] = useState<string>();
   const [isSubmitting, setIsSubmitting] = useState(false);

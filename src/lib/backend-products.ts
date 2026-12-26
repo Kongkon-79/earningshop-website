@@ -15,6 +15,7 @@ const productRecord = z.object({
   price: z.number().nonnegative().nullish(),
   tokenPrice: z.number().int().positive().nullish(),
   rewardTokens: z.number().nonnegative().nullish(),
+  resellCommission: z.number().nonnegative().nullish(),
   image: z.array(z.unknown()).nullish(),
   status: z.string(),
 });
@@ -46,6 +47,8 @@ function toProduct(product: z.infer<typeof productRecord>, includeTokens: boolea
     price,
     tokenPrice: includeTokens ? (product.tokenPrice ?? null) : null,
     rewardTokens: includeTokens ? (product.rewardTokens ?? 0) : 0,
+    // Admin-set reselling income per unit; shown to the same members who see tokens.
+    resellCommission: includeTokens ? (product.resellCommission ?? 0) : 0,
     images: Array.from(images),
   };
 }

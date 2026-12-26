@@ -40,7 +40,7 @@ const withdrawal = z.object({
   netAmount: z.number().nonnegative().nullish(),
   phoneNumber: z.string(),
   paymentMethod: withdrawalMethods,
-  source: z.enum(["main", "token"]).nullish(),
+  source: z.enum(["main", "token", "work"]).nullish(),
   status: z.enum(["pending", "paid", "rejected"]),
   paymentReference: z.string().nullish(),
   note: z.string().nullish(),
@@ -70,7 +70,7 @@ const transaction = z.object({
   status: z.enum(["pending", "paid", "rejected"]).nullish(),
   level: z.number().int().nullish(),
   adjustmentType: z.enum(["credit", "debit"]).nullish(),
-  source: z.enum(["main", "token"]).nullish(),
+  source: z.enum(["main", "token", "work"]).nullish(),
   serviceCharge: z.number().nullish(),
   netAmount: z.number().nullish(),
   note: z.string().nullish(),
@@ -144,6 +144,8 @@ const publicSettings = z.object({
     tokenWithdrawChargeRate: z.number().optional(),
     purchaseRewardRate: z.number(),
     minWithdrawal: z.number(),
+    // Token balance has its own minimum (admin sets, default ৳50).
+    tokenMinWithdrawal: z.number().default(50),
     notice: z.object({ title: z.string(), text: z.string() }).nullable(),
   }),
 });

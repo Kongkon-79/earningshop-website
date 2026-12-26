@@ -22,7 +22,7 @@ function parseAmount(value: string) {
   return result.success ? result.data : null;
 }
 
-export default function WithdrawForm({ balance: incomeBalance, tokenBalance, historyPage, serviceChargeRate, tokenChargeRate, minWithdrawal }: {
+export default function WithdrawForm({ balance: incomeBalance, tokenBalance, historyPage, serviceChargeRate, tokenChargeRate, minWithdrawal, tokenMinWithdrawal }: {
   /** Income (main) balance. */
   balance: number | null;
   /** Shopping token balance; null when the user is not a package member. */
@@ -31,13 +31,15 @@ export default function WithdrawForm({ balance: incomeBalance, tokenBalance, his
   serviceChargeRate?: number;
   tokenChargeRate?: number;
   minWithdrawal?: number;
+  /** Minimum for token balance (admin sets, default ৳50). */
+  tokenMinWithdrawal?: number;
 }) {
   const [source, setSource] = useState<"main" | "token">("main");
   const usingToken = source === "token" && tokenBalance != null;
   const balance = usingToken ? tokenBalance : incomeBalance;
   // Token withdraw uses the super-admin "token withdraw %".
   const withdrawalServiceChargeRate = usingToken ? tokenChargeRate ?? fallbackRate : serviceChargeRate ?? fallbackRate;
-  const minimumWithdrawal = Math.max(fallbackMinimum, minWithdrawal ?? 0);
+  const minimumWithdrawal = Math.max(fallbackMinimum, (usingToken ? tokenMinWithdrawal ?? 50 : minWithdrawal) ?? 0);
   const router = useRouter();
   const lock = useRef(false);
   const [busy, setBusy] = useState(false);
@@ -52,7 +54,11 @@ export default function WithdrawForm({ balance: incomeBalance, tokenBalance, his
   const minError = `কমপক্ষে ${formatProductPrice(minimumWithdrawal)} দিন। দশমিকের পরে সর্বোচ্চ দুই ঘর ব্যবহার করুন।`;
   let balanceError: string | undefined;
   if (balance === null) balanceError = "ব্যালেন্স লোড হলে রিকোয়েস্ট পাঠানো যাবে।";
-  else if (balance < minimumWithdrawal) balanceError = "উইথড্র করার জন্য পর্যাপ্ত ব্যালেন্স নেই।";
+  else if (balance < minimumWithdrawal) {
+    balanceError = usingToken
+      ? `টোকেন উইথড্রর জন্য কমপক্ষে ${formatProductPrice(minimumWithdrawal)} টোকেন লাগবে। এখন এই টোকেন পরের অর্ডারে ব্যবহার করতে পারবেন।`
+      : "উইথড্র করার জন্য পর্যাপ্ত ব্যালেন্স নেই।";
+  }
   else if (requested !== null && requested > balance) balanceError = "উপলব্ধ ব্যালেন্সের মধ্যে পরিমাণ দিন।";
 
   const remaining = balance !== null && !balanceError
@@ -133,6 +139,11 @@ export default function WithdrawForm({ balance: incomeBalance, tokenBalance, his
                 </button>
               ))}
             </div>
+          )}
+          {usingToken && (
+            <p className="rounded-xl bg-emerald-50 px-3 py-2 text-xs leading-relaxed text-emerald-900">
+              টোকেন চাইলে উইথড্র করতে পারেন ({withdrawalServiceChargeRate}% চার্জ), অথবা অর্ডারের সময় চেকআউটে ব্যবহার করতে পারেন ({serviceChargeRate ?? fallbackRate}% সার্ভিস চার্জ)।
+            </p>
           )}
           <div className="space-y-2">
             <label className="block text-sm font-semibold text-slate-900">

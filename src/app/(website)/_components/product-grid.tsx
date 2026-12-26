@@ -124,12 +124,24 @@ function ProductPrice({ item }: { item: Pick<StorefrontProduct, "price" | "origi
   );
 }
 
-function ProductTokens({ item }: { item: Pick<StorefrontProduct, "rewardTokens"> }) {
-  if (!item.rewardTokens || item.rewardTokens <= 0) return null;
+/** Shopping token reward and reselling commission, both as the admin set them. */
+function ProductTokens({ item }: { item: Pick<StorefrontProduct, "rewardTokens" | "resellCommission"> }) {
+  const hasTokens = item.rewardTokens > 0;
+  const hasCommission = item.resellCommission > 0;
+  if (!hasTokens && !hasCommission) return null;
   return (
-    <p className="mt-2 inline-flex flex-wrap items-center gap-1.5 rounded-full bg-teal-50 px-2.5 py-1 text-xs font-semibold text-teal-900">
-      <span>শপিং টোকেন রিওয়ার্ড +{formatProductPrice(item.rewardTokens)}</span>
-    </p>
+    <div className="mt-2 flex flex-wrap gap-1.5">
+      {hasTokens && (
+        <p className="inline-flex items-center rounded-full bg-teal-50 px-2.5 py-1 text-xs font-semibold text-teal-900">
+          শপিং টোকেন রিওয়ার্ড +{formatProductPrice(item.rewardTokens)}
+        </p>
+      )}
+      {hasCommission && (
+        <p className="inline-flex items-center rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-900">
+          রিসেলিং কমিশন +{formatProductPrice(item.resellCommission)}
+        </p>
+      )}
+    </div>
   );
 }
 

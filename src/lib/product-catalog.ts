@@ -8,6 +8,8 @@ export type StorefrontProduct = {
   originalPrice: number | null;
   tokenPrice: number | null;
   rewardTokens: number;
+  /** Reselling commission per unit (admin sets); 0 when hidden or not set. */
+  resellCommission: number;
   description: string;
   images: string[];
 };

@@ -31,14 +31,16 @@ export default function DashboardBannerSlider({ banners }: { banners: DashboardB
       onFocus={() => setPaused(true)}
       onBlur={() => setPaused(false)}
     >
-      <div className="relative aspect-[16/6] w-full sm:aspect-[16/5]">
+      <div className="relative aspect-[12/5] w-full">
         {banners.map((banner, i) => (
           <div
             key={banner._id}
             aria-hidden={i !== index}
             className={cn("absolute inset-0 transition-opacity duration-700", i === index ? "opacity-100" : "opacity-0")}
           >
-            <Image src={banner.image!} alt={banner.heading ?? ""} fill priority={i === 0} sizes="(min-width: 1024px) 70vw, 100vw" className="object-cover" />
+            {/* Blurred copy fills any gap; the real image is shown whole (never cropped). */}
+            <Image src={banner.image!} alt="" aria-hidden="true" fill sizes="10vw" className="scale-110 object-cover opacity-60 blur-xl" />
+            <Image src={banner.image!} alt={banner.heading ?? ""} fill priority={i === 0} sizes="(min-width: 1024px) 70vw, 100vw" className="object-contain" />
             {(banner.heading || banner.description) && (
               <div className="absolute inset-0 flex flex-col justify-end bg-gradient-to-t from-black/70 via-black/20 to-transparent p-4 text-white sm:p-6">
                 {banner.heading && <p className="text-lg font-bold sm:text-2xl">{banner.heading}</p>}

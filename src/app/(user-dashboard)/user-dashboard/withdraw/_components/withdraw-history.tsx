@@ -34,7 +34,7 @@ export default function WithdrawHistory({ withdrawals, page, pageCount }: { with
                 <div className="min-w-0 flex-1 basis-44 space-y-1">
                   <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                     <span className="break-all font-bold tabular-nums text-slate-900">{formatProductPrice(withdrawal.amount)}</span>
-                    <span className="text-sm text-slate-600">{withdrawalMethodLabels[withdrawal.paymentMethod]}{withdrawal.source === "token" ? " · টোকেন" : ""}</span>
+                    <span className="text-sm text-slate-600">{withdrawalMethodLabels[withdrawal.paymentMethod]}{withdrawal.source === "token" ? " · টোকেন" : withdrawal.source === "work" ? " · কাজ (চার্জ নেই)" : ""}</span>
                   </div>
                   <p className="flex flex-wrap gap-x-2 text-sm text-slate-600">
                     <bdi dir="ltr" className="[overflow-wrap:anywhere]">{withdrawal.phoneNumber}</bdi>

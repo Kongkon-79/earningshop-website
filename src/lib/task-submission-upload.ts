@@ -90,6 +90,20 @@ export async function uploadTaskProof(request: Request, id: string, action: "sub
     proof.append("claimedAmount", trimmed);
   }
 
+  // Permanent কাজ: the money is paid straight to the member's bKash/Nagad/Rocket.
+  const paymentMethod = formData.get("paymentMethod");
+  const phoneNumber = formData.get("phoneNumber");
+  const hasPayout = typeof paymentMethod === "string" && paymentMethod !== "" && typeof phoneNumber === "string" && phoneNumber.trim() !== "";
+  if (hasPayout) {
+    if (!["bkash", "nagad", "rocket"].includes(paymentMethod)) return failure("বিকাশ, নগদ বা রকেট বেছে নিন।", 400);
+    const number = phoneNumber.trim().replace(/[\s-]/g, "");
+    if (!/^(?:\+?88)?01[0-9]{9}$/.test(number)) return failure("সঠিক মোবাইল অ্যাকাউন্ট নম্বর দিন (01XXXXXXXXX)।", 400);
+    proof.append("paymentMethod", paymentMethod);
+    proof.append("phoneNumber", number);
+  } else if (isPermanentWork && !resubmitting) {
+    return failure("টাকা কোথায় নেবেন (বিকাশ/নগদ/রকেট) আর নম্বর দিন।", 400);
+  }
+
   const note = formData.get("note");
   if (typeof note === "string" && note.trim()) {
     proof.append("note", note.trim().slice(0, 500));
