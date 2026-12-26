@@ -88,7 +88,9 @@ export default function Hero({ slides = [] }: { slides?: HeroSlideInput[] }) {
   const [focused, setFocused] = useState(false);
   const pager = useRef<HTMLDivElement>(null);
   const reduceMotion = useWebsiteReducedMotion();
-  const shouldAutoplay = !reduceMotion && !paused && !hovered && !focused;
+  // Embla autoplay crashes with a single slide, so only run it with 2+.
+  const multiple = banners.length > 1;
+  const shouldAutoplay = multiple && !reduceMotion && !paused && !hovered && !focused;
 
   useEffect(() => {
     if (!api) return;
@@ -116,6 +118,7 @@ export default function Hero({ slides = [] }: { slides?: HeroSlideInput[] }) {
     if (!api) return;
 
     const syncAutoplay = () => {
+      if (!multiple) return;
       if (shouldAutoplay) autoplay.play();
       else autoplay.stop();
     };
@@ -127,13 +130,13 @@ export default function Hero({ slides = [] }: { slides?: HeroSlideInput[] }) {
     return () => {
       api.off("reInit", syncAutoplay);
       api.off("pointerUp", syncAutoplay);
-      autoplay.stop();
+      if (multiple) autoplay.stop();
     };
-  }, [api, autoplay, shouldAutoplay]);
+  }, [api, autoplay, shouldAutoplay, multiple]);
 
   function goTo(index: number) {
     api?.scrollTo(index, reduceMotion);
-    autoplay.reset();
+    if (multiple) autoplay.reset();
   }
 
   function moveSlides(direction: "left" | "right") {
@@ -141,7 +144,7 @@ export default function Hero({ slides = [] }: { slides?: HeroSlideInput[] }) {
 
     if (direction === "left") api.scrollNext(reduceMotion);
     else api.scrollPrev(reduceMotion);
-    autoplay.reset();
+    if (multiple) autoplay.reset();
   }
 
   function toggleAutoplay() {
@@ -156,7 +159,7 @@ export default function Hero({ slides = [] }: { slides?: HeroSlideInput[] }) {
     <section aria-labelledby="home-title" className="isolate w-full overflow-hidden border-b border-teal-900/15 bg-[#082f29] text-white">
       <h1 id="home-title" className="sr-only">বেবি প্রোডাক্ট ও রেফারেল প্ল্যাটফর্ম</h1>
       <Carousel
-        opts={{ loop: true, watchFocus: false, breakpoints: { "(prefers-reduced-motion: reduce)": { duration: 0 } } }}
+        opts={{ loop: multiple, watchFocus: false, breakpoints: { "(prefers-reduced-motion: reduce)": { duration: 0 } } }}
         plugins={[autoplay]}
         setApi={setApi}
         aria-label="হোমপেজের ব্যানার"
