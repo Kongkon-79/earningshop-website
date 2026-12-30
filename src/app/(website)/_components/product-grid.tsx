@@ -1,7 +1,7 @@
 "use client";
 
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import { Baby, PackageOpen, RefreshCw, ShoppingCart, TriangleAlert } from "lucide-react";
+import { Baby, PackageOpen, RefreshCw, Search, ShoppingCart, TriangleAlert, X } from "lucide-react";
 import { m } from "motion/react";
 import Image from "next/image";
 import { useEffect, useRef, useState, type ReactElement } from "react";
@@ -35,8 +35,10 @@ const layouts = {
 type ProductGridVariant = keyof typeof layouts;
 const card = "min-w-0 flex-col overflow-hidden rounded-2xl border border-teal-900/10 bg-white shadow-sm";
 
-async function fetchProducts(page: number, signal: AbortSignal): Promise<StorefrontProductPage> {
-  const response = await fetch(`/api/products?page=${page}`, { signal, cache: "no-store" });
+async function fetchProducts(page: number, search: string, signal: AbortSignal): Promise<StorefrontProductPage> {
+  const query = new URLSearchParams({ page: String(page) });
+  if (search) query.set("q", search);
+  const response = await fetch(`/api/products?${query}`, { signal, cache: "no-store" });
   if (!response.ok) throw new Error("Could not load products");
   return response.json();
 }
@@ -384,7 +386,7 @@ function ProductSkeleton({ variant }: { variant: ProductGridVariant }) {
   );
 }
 
-function CatalogMessage({ onRetry }: { onRetry?: () => void }) {
+function CatalogMessage({ onRetry, search }: { onRetry?: () => void; search?: string }) {
   const Icon = onRetry ? TriangleAlert : PackageOpen;
 
   return (
@@ -397,7 +399,7 @@ function CatalogMessage({ onRetry }: { onRetry?: () => void }) {
           {onRetry ? "প্রোডাক্ট লোড করা যায়নি" : "কোনো প্রোডাক্ট পাওয়া যায়নি"}
         </h3>
         <p className="mt-1 text-sm leading-relaxed text-slate-600">
-          {onRetry ? "ক্যাটালগ দেখতে আবার চেষ্টা করুন।" : "নতুন প্রোডাক্ট যোগ হলে এখানে দেখা যাবে।"}
+          {onRetry ? "ক্যাটালগ দেখতে আবার চেষ্টা করুন।" : search ? `"${search}" নামে কোনো প্রোডাক্ট নেই। অন্য নাম বা কোড দিয়ে খুঁজুন।` : "নতুন প্রোডাক্ট যোগ হলে এখানে দেখা যাবে।"}
         </p>
       </div>
       {onRetry && (
@@ -419,12 +421,22 @@ export default function ProductGrid({
   requireAccount?: boolean;
   onMoreThanFourChange?: (hasMoreThanFour: boolean) => void;
 }) {
+  const [searchInput, setSearchInput] = useState("");
+  const [search, setSearch] = useState("");
+  const isCatalog = variant === "catalog";
+  // Search after the user stops typing for a moment.
+  useEffect(() => {
+    const value = searchInput.trim().slice(0, 80);
+    const timer = setTimeout(() => setSearch(value), 350);
+    return () => clearTimeout(timer);
+  }, [searchInput]);
+  const activeSearch = isCatalog ? search : "";
   const {
     data, isPending, isError, isFetching, hasNextPage, isFetchingNextPage,
     isFetchNextPageError, fetchNextPage, refetch,
   } = useInfiniteQuery({
-    queryKey: ["storefront-products"],
-    queryFn: ({ pageParam, signal }) => fetchProducts(pageParam, signal),
+    queryKey: ["storefront-products", activeSearch],
+    queryFn: ({ pageParam, signal }) => fetchProducts(pageParam, activeSearch, signal),
     initialPageParam: 1,
     getNextPageParam: (lastPage) => lastPage.nextPage,
     staleTime: 60_000,
@@ -448,12 +460,34 @@ export default function ProductGrid({
 
   return (
     <section id="product-list" aria-label="প্রোডাক্ট তালিকা" className="scroll-mt-24">
+      {isCatalog && (
+        <form role="search" className="relative mb-5 max-w-xl" onSubmit={(event) => { event.preventDefault(); setSearch(searchInput.trim().slice(0, 80)); }}>
+          <label htmlFor="product-search" className="sr-only">প্রোডাক্ট খুঁজুন</label>
+          <Search aria-hidden="true" className="pointer-events-none absolute left-3.5 top-1/2 size-5 -translate-y-1/2 text-slate-500" />
+          <input
+            id="product-search"
+            type="search"
+            value={searchInput}
+            maxLength={80}
+            enterKeyHint="search"
+            autoComplete="off"
+            placeholder="প্রোডাক্টের নাম, কোড বা ক্যাটাগরি দিয়ে খুঁজুন"
+            onChange={(event) => setSearchInput(event.target.value)}
+            className="h-12 w-full rounded-xl border border-teal-900/15 bg-white pl-11 pr-11 text-base text-slate-900 shadow-sm placeholder:text-slate-500 focus:border-teal-700 focus:outline-none focus:ring-2 focus:ring-teal-700/20 [&::-webkit-search-cancel-button]:hidden"
+          />
+          {searchInput && (
+            <button type="button" aria-label="খোঁজা মুছুন" onClick={() => { setSearchInput(""); setSearch(""); }} className="absolute right-2 top-1/2 grid size-8 -translate-y-1/2 place-items-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700">
+              <X aria-hidden="true" className="size-4" />
+            </button>
+          )}
+        </form>
+      )}
       {isPending || (!data && isFetching) ? (
         <ProductSkeleton variant={variant} />
       ) : isError && !data ? (
         <CatalogMessage onRetry={() => void refetch()} />
       ) : products.length === 0 ? (
-        <CatalogMessage />
+        <CatalogMessage search={activeSearch} />
       ) : (
         <ul role="list" className={layouts[variant].grid}>
           {products.map((item, index) => <ProductCard key={item.id} item={item} variant={variant} requireAccount={requireAccount} delay={(index % 4) * 0.04} />)}

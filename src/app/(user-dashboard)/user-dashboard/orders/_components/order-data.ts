@@ -21,6 +21,7 @@ const accountOrder = checkoutReceipt.extend({
   email: z.string(),
   phoneNumber: z.string(),
   deliveryAddress: z.string(),
+  note: z.string().nullish(),
   deliveryZone: z.enum(["inside_dhaka", "outside_dhaka"]).nullish(),
   walletAmountUsed: z.number().nonnegative().default(0),
   walletServiceCharge: z.number().nonnegative().default(0),

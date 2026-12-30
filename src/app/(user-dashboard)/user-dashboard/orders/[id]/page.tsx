@@ -67,6 +67,7 @@ export default async function OrderPage({ params }: { params: { id: string } }) 
                 <p className="font-semibold">{details.customerName}</p>
                 <p>{details.phoneNumber} · {details.email}</p>
                 <p className="whitespace-pre-line">{details.deliveryAddress}</p>
+                {details.note && <p className="whitespace-pre-line"><span className="font-semibold">নোট:</span> {details.note}</p>}
                 {details.deliveryZone && <p>{deliveryZones[details.deliveryZone]}</p>}
                 {orderDate(details.expectedDeliveryDate) && <p>সম্ভাব্য ডেলিভারি {orderDate(details.expectedDeliveryDate)}</p>}
                 <div className="space-y-2 border-t border-slate-200 pt-3">

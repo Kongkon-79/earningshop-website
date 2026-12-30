@@ -57,8 +57,10 @@ function requestProducts(path: string, query?: URLSearchParams) {
   return fetch(backendApiUrl(path, query), { cache: "no-store", signal: AbortSignal.timeout(8000) });
 }
 
-export async function getStorefrontProducts(page: number, includeTokens = false): Promise<StorefrontProductPage> {
+export async function getStorefrontProducts(page: number, includeTokens = false, search = ""): Promise<StorefrontProductPage> {
   const query = new URLSearchParams({ page: String(page), limit: "9", status: "active" });
+  const searchTerm = search.trim().slice(0, 80);
+  if (searchTerm) query.set("searchTerm", searchTerm);
   const response = await requestProducts("/product", query);
   if (!response.ok) throw new Error("Product list unavailable");
 

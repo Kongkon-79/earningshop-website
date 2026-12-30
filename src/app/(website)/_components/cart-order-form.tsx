@@ -22,6 +22,7 @@ type DeliveryFields = {
   email: string;
   phone: string;
   address: string;
+  note: string;
   deliveryZone: CheckoutInput["deliveryZone"] | "";
   senderPhone: string;
   transactionId: string;
@@ -167,7 +168,7 @@ function CheckoutForm({ summary, items, total, account, onBack, backLabel = "ক
     retry: false,
   });
   const { register, handleSubmit, resetField, watch, formState: { errors, isSubmitting } } = useForm<DeliveryFields>({
-    defaultValues: { fullName: account?.fullName ?? "", email: account?.email ?? "", phone: account?.phoneNumber ?? "", address: "", deliveryZone: "", senderPhone: "", transactionId: "" },
+    defaultValues: { fullName: account?.fullName ?? "", email: account?.email ?? "", phone: account?.phoneNumber ?? "", address: "", note: "", deliveryZone: "", senderPhone: "", transactionId: "" },
   });
 
   const zone = watch("deliveryZone");
@@ -232,6 +233,7 @@ function CheckoutForm({ summary, items, total, account, onBack, backLabel = "ক
         email: fields.email.trim(),
         phoneNumber: normalizeCheckoutPhone(fields.phone),
         deliveryAddress: fields.address.trim(),
+        ...(fields.note.trim() ? { note: fields.note.trim().slice(0, 500) } : {}),
         deliveryZone: fields.deliveryZone,
         paymentMethod,
         ...(walletUsed > 0 && !usesTokens ? { walletAmount: walletUsed } : {}),
@@ -282,6 +284,7 @@ function CheckoutForm({ summary, items, total, account, onBack, backLabel = "ক
   const emailId = id + "-email";
   const phoneId = id + "-phone";
   const addressId = id + "-address";
+  const noteId = id + "-note";
   const zoneId = id + "-zone";
   const senderId = id + "-sender";
   const transactionId = id + "-transaction";
@@ -346,6 +349,14 @@ function CheckoutForm({ summary, items, total, account, onBack, backLabel = "ক
                     <Textarea id={addressId} className={inputClass} autoComplete="street-address" placeholder="বাসা, রোড, এলাকা, থানা ও জেলা" rows={2} required
                       aria-invalid={Boolean(errors.address)} aria-describedby={errors.address ? addressId + "-error" : undefined}
                       {...register("address", { validate: (value) => Boolean(value.trim()) || "ডেলিভারির সম্পূর্ণ ঠিকানা লিখুন।" })}
+                    />
+                  </OrderField>
+                </div>
+                <div className="sm:col-span-2">
+                  <OrderField id={noteId} label="নোট (ঐচ্ছিক)" error={errors.note?.message}>
+                    <Textarea id={noteId} className={inputClass} placeholder="যেমন: সাইজ, রঙ বা অন্য কোনো তথ্য" rows={2} maxLength={500}
+                      aria-invalid={Boolean(errors.note)} aria-describedby={errors.note ? noteId + "-error" : undefined}
+                      {...register("note", { validate: (value) => value.trim().length <= 500 || "নোট ৫০০ অক্ষরের মধ্যে রাখুন।" })}
                     />
                   </OrderField>
                 </div>

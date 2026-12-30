@@ -62,6 +62,8 @@ export const checkoutInput = z.strictObject({
   email: checkoutEmail,
   phoneNumber,
   deliveryAddress: z.string().trim().min(1),
+  /** Optional customer note, e.g. size or colour. */
+  note: z.string().trim().max(500).optional(),
   deliveryZone: deliveryZone.optional(),
   paymentMethod: orderPaymentMethod,
   senderPhone: z.string().transform(normalizeCheckoutPhone).optional(),
