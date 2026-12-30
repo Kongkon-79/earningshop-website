@@ -1,4 +1,4 @@
-import { ArrowRight, Info, Package, RefreshCw } from "lucide-react";
+import { ArrowRight, Check, Info, Package, RefreshCw } from "lucide-react";
 import Link from "next/link";
 import { getPublicPackages } from "@/lib/backend-public-packages";
 import { Reveal } from "./website-motion";
@@ -47,21 +47,34 @@ export default async function Packages() {
             <p className="text-sm text-slate-600">নতুন প্যাকেজ যোগ হলে এখানে দেখা যাবে।</p>
           </div>
         ) : (
-          <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-5">
-            {result.packages.map((item, index) => (
-              <Reveal as="li" key={item._id} delay={(index % 3) * 0.04} className="flex min-w-0 flex-col rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+          <ul className={`mt-6 grid gap-4 sm:grid-cols-2 lg:gap-5 ${result.packages.length >= 3 ? "lg:grid-cols-3" : "mx-auto max-w-4xl"}`}>
+            {result.packages.map((item, index) => {
+              const features = (item.description ?? "").split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+              return (
+              <Reveal as="li" key={item._id} delay={(index % 3) * 0.04} className="flex min-w-0 flex-col rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <h3 className="text-lg font-bold leading-snug [overflow-wrap:anywhere]">{item.name}</h3>
-                    {item.description && <p className="mt-1.5 whitespace-pre-line text-sm leading-relaxed text-slate-600 [overflow-wrap:anywhere]">{item.description}</p>}
+                    <p className="mt-2 text-3xl font-bold tabular-nums text-emerald-800">{taka(item.price)}</p>
                   </div>
                   <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-teal-50 text-teal-900">
                     <Package aria-hidden="true" className="size-5" />
                   </span>
                 </div>
 
-                <p className="mt-5 text-2xl font-bold tabular-nums text-emerald-800">{taka(item.price)}</p>
-                <dl className="mt-4 space-y-2 border-t border-slate-100 pt-3 text-sm">
+                <div className="mt-4 flex-1 border-t border-slate-100 pt-4">
+                  {features.length > 0 && (
+                    <ul className="space-y-2 text-sm leading-relaxed text-slate-700">
+                      {features.map((feature, featureIndex) => (
+                        <li key={featureIndex} className="flex items-start gap-2 [overflow-wrap:anywhere]">
+                          <Check aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-emerald-700" />
+                          <span>{feature}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+                <dl className="mt-4 space-y-2 rounded-xl bg-slate-50 px-3 py-2.5 text-sm">
                   <div className="flex flex-wrap items-baseline justify-between gap-2">
                     <dt className="text-slate-600">জেনারেশন</dt>
                     <dd className="font-semibold tabular-nums text-slate-900">{number.format(item.generationCount)}টি</dd>
@@ -71,11 +84,12 @@ export default async function Packages() {
                     <dd className="font-semibold tabular-nums text-slate-900">{taka(item.perGeneration)}</dd>
                   </div>
                 </dl>
-                <Link href="/user-dashboard/packages" className="mt-5 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-teal-900 px-4 text-sm font-semibold text-white hover:bg-teal-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700">
+                <Link href="/user-dashboard/packages" className="mt-4 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-teal-900 px-4 text-sm font-semibold text-white hover:bg-teal-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700">
                   প্যাকেজ কিনুন <ArrowRight aria-hidden="true" className="size-4" />
                 </Link>
               </Reveal>
-            ))}
+              );
+            })}
           </ul>
         )}
 
