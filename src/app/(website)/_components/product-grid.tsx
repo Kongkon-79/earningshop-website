@@ -16,19 +16,19 @@ import { Reveal, useWebsiteReducedMotion } from "./website-motion";
 
 const layouts = {
   home: {
-    grid: "grid gap-4 sm:grid-cols-2 lg:grid-cols-4",
-    sizes: "(min-width: 1280px) 292px, (min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw",
-    skeletons: ["flex", "hidden sm:flex", "hidden lg:flex", "hidden lg:flex"],
+    grid: "grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4",
+    sizes: "(min-width: 1280px) 292px, (min-width: 1024px) 25vw, 50vw",
+    skeletons: ["flex", "flex", "hidden lg:flex", "hidden lg:flex"],
   },
   overview: {
-    grid: "grid gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3 xl:grid-cols-5",
-    sizes: "(min-width: 1280px) 20vw, (min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw",
-    skeletons: ["flex", "hidden sm:flex", "hidden lg:flex", "hidden xl:flex", "hidden xl:flex"],
+    grid: "grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 xl:grid-cols-5",
+    sizes: "(min-width: 1280px) 20vw, (min-width: 1024px) 33vw, 50vw",
+    skeletons: ["flex", "flex", "hidden lg:flex", "hidden xl:flex", "hidden xl:flex"],
   },
   catalog: {
-    grid: "grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 xl:gap-5",
-    sizes: "(min-width: 1440px) 330px, (min-width: 1280px) 25vw, (min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw",
-    skeletons: ["flex", "hidden sm:flex", "hidden lg:flex", "hidden xl:flex"],
+    grid: "grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4 xl:gap-5",
+    sizes: "(min-width: 1440px) 330px, (min-width: 1280px) 25vw, (min-width: 1024px) 33vw, 50vw",
+    skeletons: ["flex", "flex", "hidden lg:flex", "hidden xl:flex"],
   },
 };
 
@@ -104,9 +104,9 @@ function ProductPrice({ item }: { item: Pick<StorefrontProduct, "price" | "origi
   const hasDiscount = originalPrice != null && originalPrice > salePrice;
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 tabular-nums">
-      <div className="flex min-w-0 flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
-        <span className="whitespace-nowrap text-xl font-bold leading-snug text-teal-950 sm:text-2xl">
+    <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 tabular-nums sm:justify-between">
+      <div className="flex min-w-0 flex-wrap items-baseline justify-center gap-x-2 gap-y-0.5 sm:justify-start sm:gap-x-2.5">
+        <span className="whitespace-nowrap text-lg font-bold leading-snug text-teal-950 sm:text-2xl">
           <span className="sr-only">{hasDiscount ? "বিক্রয়মূল্য " : "দাম "}</span>
           {price(salePrice)}
         </span>
@@ -118,7 +118,7 @@ function ProductPrice({ item }: { item: Pick<StorefrontProduct, "price" | "origi
         )}
       </div>
       {hasDiscount && (
-        <span className="max-w-full rounded-full bg-emerald-50 px-2.5 py-1 text-center text-xs font-semibold leading-snug text-emerald-900 ring-1 ring-inset ring-emerald-100">
+        <span className="hidden max-w-full rounded-full bg-emerald-50 px-2.5 py-1 text-center text-xs sm:inline font-semibold leading-snug text-emerald-900 ring-1 ring-inset ring-emerald-100">
           {price(originalPrice - salePrice)} সাশ্রয়
         </span>
       )}
@@ -132,14 +132,14 @@ function ProductTokens({ item }: { item: Pick<StorefrontProduct, "rewardTokens" 
   const hasCommission = item.resellCommission > 0;
   if (!hasTokens && !hasCommission) return null;
   return (
-    <div className="mt-2 flex flex-wrap gap-1.5">
+    <div className="mt-2 flex flex-wrap justify-center gap-1 sm:justify-start sm:gap-1.5">
       {hasTokens && (
-        <p className="inline-flex items-center rounded-full bg-teal-50 px-2.5 py-1 text-xs font-semibold text-teal-900">
+        <p className="inline-flex items-center rounded-full bg-teal-50 px-2 py-0.5 text-[11px] font-semibold text-teal-900 sm:px-2.5 sm:py-1 sm:text-xs">
           শপিং টোকেন রিওয়ার্ড +{formatProductPrice(item.rewardTokens)}
         </p>
       )}
       {hasCommission && (
-        <p className="inline-flex items-center rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-900">
+        <p className="inline-flex items-center rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-900 sm:px-2.5 sm:py-1 sm:text-xs">
           রিসেলিং কমিশন +{formatProductPrice(item.resellCommission)}
         </p>
       )}
@@ -297,7 +297,7 @@ function ProductCard({ item, variant, delay, requireAccount }: { item: Storefron
 
   return (
     <Reveal as="li" delay={delay} className={`${card} group flex motion-safe:transition-shadow hover:shadow-md focus-within:shadow-md`}>
-      <div className="relative aspect-[3/2] overflow-hidden bg-gradient-to-br from-emerald-50 to-amber-50">
+      <div className="relative aspect-square overflow-hidden sm:aspect-[3/2] bg-gradient-to-br from-emerald-50 to-amber-50">
         <ProductImage
           key={item.images[0]}
           src={item.images[0]}
@@ -306,30 +306,30 @@ function ProductCard({ item, variant, delay, requireAccount }: { item: Storefron
           className="object-cover motion-safe:transition-transform motion-safe:duration-300 motion-safe:[@media(hover:hover)]:group-hover:scale-[1.025]"
         />
       </div>
-      <div className="flex flex-1 flex-col p-4 sm:p-5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          {item.category ? <p className="text-sm font-semibold text-teal-800 [overflow-wrap:anywhere]">{item.category}</p> : <span />}
+      <div className="flex flex-1 flex-col p-2.5 text-center sm:p-5 sm:text-left">
+        <div className="flex flex-wrap items-center justify-center gap-1.5 sm:justify-between sm:gap-2">
+          {item.category ? <p className="hidden text-sm font-semibold text-teal-800 [overflow-wrap:anywhere] sm:block">{item.category}</p> : <span className="hidden sm:block" />}
           {item.productCode && (
-            <span className="rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-xs font-semibold text-slate-700">
+            <span className="rounded-md border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[11px] font-semibold text-slate-700 sm:px-2 sm:text-xs">
               কোড: <bdi dir="ltr" className="select-all">{item.productCode}</bdi>
             </span>
           )}
         </div>
-        <Title className="mt-1 min-w-0 text-lg font-bold leading-snug [overflow-wrap:anywhere]">{item.name}</Title>
-        <div className="mt-auto pt-3.5">
-          <div className="border-t border-slate-100 pt-3">
+        <Title className="mt-1 line-clamp-2 min-w-0 text-[15px] font-bold leading-snug [overflow-wrap:anywhere] sm:line-clamp-none sm:text-lg">{item.name}</Title>
+        <div className="mt-auto pt-2 sm:pt-3.5">
+          <div className="border-t border-slate-100 pt-2 sm:pt-3">
             <ProductPrice item={item} />
             <ProductTokens item={item} />
           </div>
         </div>
-        <div className="flex flex-wrap gap-2 pt-3">
+        <div className="flex flex-col gap-1.5 pt-2.5 sm:flex-row sm:flex-wrap sm:gap-2 sm:pt-3">
           <button
             type="button"
             aria-label={`${item.name} কার্টে যোগ করুন${quantity > 0 ? ` (${number(quantity)})` : ""}`}
-            className={cn(primary, "grow-[2] gap-1.5 whitespace-nowrap px-1.5 motion-safe:transition-[background-color,transform] motion-safe:active:scale-[0.98]")}
+            className={cn(primary, "min-h-10 grow-[2] gap-1.5 whitespace-nowrap px-1.5 sm:min-h-11 motion-safe:transition-[background-color,transform] motion-safe:active:scale-[0.98]")}
             onClick={() => addProduct(item)}
           >
-            <ShoppingCart aria-hidden="true" className="hidden size-3.5 shrink-0 min-[380px]:block sm:hidden" />
+            <ShoppingCart aria-hidden="true" className="size-3.5 shrink-0 sm:hidden" />
             <span>
               কার্টে যোগ করুন
               {quantity > 0 && (
@@ -348,7 +348,7 @@ function ProductCard({ item, variant, delay, requireAccount }: { item: Storefron
             </span>
           </button>
           <ProductDetails item={item} requireAccount={requireAccount}>
-            <button type="button" className={cn(secondary, "grow whitespace-nowrap px-1.5 motion-safe:transition-[background-color,transform] motion-safe:active:scale-[0.98]")} aria-label={`${item.name} বিস্তারিত দেখুন`}>
+            <button type="button" className={cn(secondary, "min-h-10 grow whitespace-nowrap px-1.5 sm:min-h-11 motion-safe:transition-[background-color,transform] motion-safe:active:scale-[0.98]")} aria-label={`${item.name} বিস্তারিত দেখুন`}>
               বিস্তারিত দেখুন
             </button>
           </ProductDetails>
@@ -367,14 +367,14 @@ function ProductSkeleton({ variant }: { variant: ProductGridVariant }) {
       <div aria-hidden="true" className={layout.grid}>
         {layout.skeletons.map((visibility, index) => (
           <div key={index} className={`${card} ${visibility}`}>
-            <div className="aspect-[3/2] bg-teal-100/60 motion-safe:animate-pulse" />
-            <div className="space-y-3 p-4 motion-safe:animate-pulse sm:p-5">
+            <div className="aspect-square bg-teal-100/60 motion-safe:animate-pulse sm:aspect-[3/2]" />
+            <div className="space-y-3 p-2.5 motion-safe:animate-pulse sm:p-5">
               <div className="h-3 w-20 rounded bg-slate-200" />
               <div className="h-5 w-1/2 rounded bg-slate-200" />
               <div className="border-t border-slate-100 pt-3">
                 <div className="h-6 w-16 rounded bg-slate-200" />
               </div>
-              <div className="grid grid-cols-2 gap-2 pt-1">
+              <div className="grid gap-2 pt-1 sm:grid-cols-2">
                 <div className="h-11 rounded-xl bg-teal-100" />
                 <div className="h-11 rounded-xl bg-slate-100" />
               </div>
